@@ -171,3 +171,31 @@ Deno.test("bing ai: citations report the trend, mark old URLs, and list pages th
   assertEquals(ai.Queries, null);
   assertEquals(ai.RankingNotCited.map((p) => `${p.Engine} ${p.Page}`), ["Google https://www.fathym.com/openx", "Bing https://fathym.com/fai"]);
 });
+
+Deno.test("bing: a pull with no rows has no range, and its reports say nothing qualified rather than throwing", async () => {
+  const empty: BingFetch = (method) => Promise.resolve(method === "GetUrlInfo" ? undefined : []);
+  const r = await pullBing(empty, { Site: "https://fathym.com/", Pages: ["/fai"], Brand: ["fathym"] });
+  assertEquals([r.Range, r.PreviousRange], [null, null]);
+  assertEquals(r.QueryPages, []);
+  const R = bingReports([r], W);
+  assertEquals(R.StrikingDistance.Queries, []);
+  assertEquals(R.Falling.VsPreviousPeriod, null);
+  assertEquals(R.BrandSplit.Branded.Queries, 0);
+});
+
+Deno.test("bing: GetUrlInfo failing for one page is kept as that page's error, not a failed pull", async () => {
+  const { get } = recorded();
+  const flaky: BingFetch = (method, params) => method === "GetUrlInfo" ? Promise.reject(new Error("Bing Webmaster GetUrlInfo answered 500: {}")) : get(method, params);
+  const r = await pullBing(flaky, { Site: "https://fathym.com/", Pages: ["/fai"] });
+  assertStringIncludes(r.UrlInfo[0].Error ?? "", "500");
+});
+
+Deno.test("bing ai: only a pages download gives citations by page and no daily trend", async () => {
+  const { get } = recorded();
+  const r = await pullBing(get, { Site: "https://fathym.com/", AiExports: [csv("ai-pages.csv")] });
+  const ai = bingReports([r], W).AiCitations;
+  assert(ai.Available);
+  assertEquals(ai.Daily, null);
+  assertEquals(ai.Pages?.length, 2);
+  assertEquals(ai.Pages?.[0].InSitemap, null); // no site check kept: listed status unknown, not false
+});
