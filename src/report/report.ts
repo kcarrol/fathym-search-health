@@ -10,6 +10,7 @@ import type { GscResult } from "../gsc/pull.ts";
 import type { OpportunitiesResult } from "../opportunities/scan.ts";
 import { searchConsoleReports } from "../gsc/reports.ts";
 import { readWatchlist, type Watchlist, WatchlistSchema } from "../watchlist.ts";
+import { runState } from "../jobs.ts";
 
 const key = (i: Issue) => `${i.Kind} ${i.Url}`;
 
@@ -64,14 +65,17 @@ async function watchSettings(): Promise<Watchlist> {
  *
  * @param dataDir - the vault folder holding `snapshots/`
  * @param watch - the watch list; read from `watchlist.json` (or its defaults) when omitted
- * @returns one entry per kind; a kind never run has `LastRun: null`
+ * @returns one entry per kind; a kind never run has `LastRun: null`. A pull still going shows `Running`, and one
+ *   that failed in the background shows `LastFailure` with Google's or DataForSEO's words.
  */
 export async function current(dataDir: string, watch?: Watchlist) {
   const out: Record<string, unknown> = {};
   for (const kind of KINDS) {
     const [latest, previous] = await readHistory(dataDir, kind, 2);
+    const { Running, LastFailure } = await runState(dataDir, kind);
+    const state = { ...(Running ? { Running } : {}), ...(LastFailure ? { LastFailure } : {}) };
     if (!latest) {
-      out[kind] = { LastRun: null };
+      out[kind] = { LastRun: null, ...state };
       continue;
     }
     const LastRun = new Date(latest.Timestamp).toISOString();
@@ -102,6 +106,7 @@ export async function current(dataDir: string, watch?: Watchlist) {
       const cur = results<OpportunitiesResult>(latest)!;
       out.opportunities = { LastRun, Since: cur.Since, Issues: cur.Issues.length, Mentioning: cur.Issues.filter((i) => i.Mentions.length).slice(0, 30) };
     }
+    if (Running || LastFailure) out[kind] = { ...state, ...(out[kind] as Record<string, unknown>) };
   }
   return out;
 }

@@ -26,7 +26,12 @@ export interface Candidate {
   FathymRank: number | null;
   FathymUrl: string | null;
   Serp?: { AiOverview: boolean; AiOverviewCitesFathym: boolean; TopDomains: string[] };
+  /** Other spellings of this keyword that differ only by a hyphen or a space; merged so they take one SERP check. */
+  Variants?: string[];
 }
+
+/** The key two spellings share when they differ only by hyphens, spaces or case ("spec-driven" = "spec driven"). */
+export const normKey = (keyword: string) => keyword.toLowerCase().replace(/[-\s]+/g, " ").trim();
 
 export interface KeywordsResult {
   PulledAt: string;
@@ -58,13 +63,23 @@ export async function pullKeywords(w: Watchlist, api: DataForSeo): Promise<Keywo
   const balance = await api.balance();
   calls.push({ Endpoint: balance.Endpoint, CalledAt: balance.CalledAt, Cost: balance.Cost, Raw: balance.Raw });
   const ranked = log(await api.rankedKeywords(w.Target, loc, w.RankedLimit));
-  const rankOf = new Map(ranked.map((r) => [r.Keyword.toLowerCase(), r]));
+  const rankOf = new Map(ranked.map((r) => [normKey(r.Keyword), r]));
 
   const ideas = new Map<string, Candidate>();
   for (const seed of w.Seeds) {
     for (const i of log(await api.keywordSuggestions(seed, loc, w.IdeasPerSeed))) {
-      const key = i.Keyword.toLowerCase();
-      if (ideas.has(key) || mentions(i.Keyword, w.Exclude).length) continue;
+      if (mentions(i.Keyword, w.Exclude).length) continue;
+      const key = normKey(i.Keyword);
+      const seen = ideas.get(key);
+      if (seen) {
+        // The same search spelled another way: keep the higher-volume spelling, list the other.
+        if (seen.Keyword.toLowerCase() === i.Keyword.toLowerCase()) continue;
+        if ((i.Volume ?? -1) > (seen.LabsVolume ?? -1)) {
+          seen.Variants = [...(seen.Variants ?? []), seen.Keyword];
+          Object.assign(seen, { Keyword: i.Keyword, LabsVolume: i.Volume, Difficulty: i.Difficulty, Intent: i.Intent });
+        } else seen.Variants = [...(seen.Variants ?? []), i.Keyword];
+        continue;
+      }
       const r = rankOf.get(key);
       ideas.set(key, {
         Keyword: i.Keyword, Seed: seed, LabsVolume: i.Volume, AdsVolume: null, Difficulty: i.Difficulty, Intent: i.Intent,

@@ -51,7 +51,14 @@ export async function dataForSeoCredentials(): Promise<{ Login: string; Password
     }
   }
   if (!login || !password) {
-    throw new Error("No DataForSEO credentials: set DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD, or DATAFORSEO_ENV_FILE.");
+    const file = env("DATAFORSEO_ENV_FILE") ?? join(home(), ".config", "dataforseo", "env");
+    // Windows Notepad saves "env" as "env.txt" unless told otherwise (QA row 36, 2026-12-01).
+    const txt = await Deno.stat(`${file}.txt`).then(() => true, () => false);
+    throw new Error(
+      txt
+        ? `No DataForSEO credentials: found ${file}.txt but not ${file}. Rename it to "env" with no extension (Notepad adds .txt).`
+        : "No DataForSEO credentials: set DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD, or DATAFORSEO_ENV_FILE.",
+    );
   }
   return { Login: login, Password: password };
 }

@@ -17,6 +17,7 @@ import { fileTokenSource } from "./gsc/auth.ts";
 import { httpGscFetch, pullSearchConsole } from "./gsc/pull.ts";
 import { httpGitHub, scanOpportunities } from "./opportunities/scan.ts";
 import { current, exportToDevSpace, history } from "./report/report.ts";
+import { background } from "./jobs.ts";
 
 /** What the tools reach the outside world through; tests swap these. */
 export interface Deps {
@@ -77,47 +78,53 @@ export function tools(d: Deps = {}) {
       },
     }));
 
-  const PullArgs = z.object({ DryRun: z.boolean().optional().describe("Only report the estimated cost and the watch list; call nothing paid.") });
+  const WaitArg = z.boolean().optional().describe("Answer only when the pull is done. Default false: it starts, answers at once, and its result appears in report-current. Clients that time out tool calls (Claude Code at 60 s) should leave this off.");
+  const PullArgs = z.object({ DryRun: z.boolean().optional().describe("Only report the estimated cost and the watch list; call nothing paid."), Wait: WaitArg });
   const Keywords = Tool("Keywords", "What fathym.com ranks for and what to write next, from DataForSEO (paid)")
     .Vaults({ Snapshots: SnapshotVault() })
     .Handle(z.object({
-      Pull: fn(PullArgs, "Pull keyword data from DataForSEO for the watch list: what fathym.com ranks for, ideas around each seed with search volume, and the Google results page (with AI Overview) for the top candidates. PAID, about $0.42 a run; it stops before calling anything if the estimate is above the watch list's MaxEstimatedCost. Use DryRun to see the estimate."),
+      Pull: fn(PullArgs, "Pull keyword data from DataForSEO for the watch list: what fathym.com ranks for, ideas around each seed with search volume, and the Google results page (with AI Overview) for the top candidates. PAID, about $0.42 a run; it stops before calling anything if the estimate is above the watch list's MaxEstimatedCost. Use DryRun to see the estimate. It takes about 3.5 minutes, so it STARTS and answers at once: do not call it again (a second start is refused); call report-current to see it running and then its result."),
     }))
     .Execute((ctx) => Promise.resolve({
       Pull: async (args: unknown) => {
-        const { DryRun } = PullArgs.parse(args ?? {});
+        const { DryRun, Wait } = PullArgs.parse(args ?? {});
         const w = await watchlist();
         if (DryRun) return { EstimatedCost: Number(estimateCost(w).toFixed(4)), Seeds: w.Seeds, MaxEstimatedCost: w.MaxEstimatedCost };
-        const result = await pullKeywords(w, d.DataForSeo ?? new DataForSeo());
-        await keep(ctx, data(), "keywords", result);
-        const { keywords } = await current(data()) as { keywords: unknown };
-        return keywords;
+        return background(data(), "keywords", async () => {
+          const result = await pullKeywords(w, d.DataForSeo ?? new DataForSeo());
+          await keep(ctx, data(), "keywords", result);
+          const { keywords } = await current(data()) as { keywords: unknown };
+          return keywords;
+        }, { Wait });
       },
     }));
 
   const GscArgs = z.object({
     Days: z.number().int().min(1).max(480).optional().describe("Days of search data, ending 3 days ago (default 28)."),
     InspectBatch: z.number().int().min(0).max(2000).optional().describe("Sitemap URLs to inspect this run (default 100; the per-site quota is 2,000 a day)."),
+    Wait: WaitArg,
   });
   const SearchConsole = Tool("SearchConsole", "fathym.com as Google sees it, from Search Console (read-only)")
     .Vaults({ Snapshots: SnapshotVault() })
     .Handle(z.object({
-      Pull: fn(GscArgs, "Read Search Console: queries and pages with clicks, impressions, CTR and position; whether Google indexed a rotating batch of sitemap URLs and which canonical it chose; and the sitemaps Google read. Keeps the result."),
+      Pull: fn(GscArgs, "Read Search Console: queries and pages with clicks, impressions, CTR and position; whether Google indexed a rotating batch of sitemap URLs and which canonical it chose; and the sitemaps Google read. Keeps the result. It STARTS and answers at once (URL Inspection can take minutes): do not call it again; call report-current for its result."),
     }))
     .Execute((ctx) => Promise.resolve({
       Pull: async (args: unknown) => {
-        const { Days, InspectBatch } = GscArgs.parse(args ?? {});
+        const { Days, InspectBatch, Wait } = GscArgs.parse(args ?? {});
         const [lastSite] = await readHistory(data(), "site", 1);
         const [lastGsc] = await readHistory(data(), "searchconsole", 1);
-        const result = await pullSearchConsole(d.Gsc ?? httpGscFetch(fileTokenSource()), {
-          Property: env("GSC_PROPERTY") ?? "sc-domain:fathym.com",
-          Days, InspectBatch,
-          InspectUrls: (lastSite?.Results as unknown as SiteReport | undefined)?.SitemapUrls ?? [],
-          InspectFrom: (lastGsc?.Results as { NextInspectFrom?: number } | undefined)?.NextInspectFrom ?? 0,
-        });
-        await keep(ctx, data(), "searchconsole", result);
-        const { searchconsole } = await current(data()) as { searchconsole: unknown };
-        return searchconsole;
+        return background(data(), "searchconsole", async () => {
+          const result = await pullSearchConsole(d.Gsc ?? httpGscFetch(fileTokenSource()), {
+            Property: env("GSC_PROPERTY") ?? "sc-domain:fathym.com",
+            Days, InspectBatch,
+            InspectUrls: (lastSite?.Results as unknown as SiteReport | undefined)?.SitemapUrls ?? [],
+            InspectFrom: (lastGsc?.Results as { NextInspectFrom?: number } | undefined)?.NextInspectFrom ?? 0,
+          });
+          await keep(ctx, data(), "searchconsole", result);
+          const { searchconsole } = await current(data()) as { searchconsole: unknown };
+          return searchconsole;
+        }, { Wait });
       },
     }));
 

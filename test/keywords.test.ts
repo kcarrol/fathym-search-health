@@ -83,3 +83,25 @@ Deno.test("pull: excluded terms drop candidates (whole words)", async () => {
   assert(r.Candidates.every((c) => !/\bagentic\b/i.test(c.Keyword)), r.Candidates.map((c) => c.Keyword).join());
   assertEquals(r.Settings.Exclude, ["agentic"]);
 });
+
+Deno.test("pull: keywords that differ only by a hyphen or a space are one candidate, so they take one SERP check", async () => {
+  const serps: string[] = [];
+  const suggestion = (keyword: string, search_volume: number) => ({ keyword, keyword_info: { search_volume }, keyword_properties: { keyword_difficulty: 10 }, search_intent_info: { main_intent: "informational" } });
+  const api = new DataForSeo((endpoint, body) => {
+    if (endpoint.includes("user_data")) return Promise.resolve(fixture("user-data.json"));
+    if (endpoint.includes("ranked_keywords")) return Promise.resolve({ status_code: 20000, status_message: "Ok.", cost: 0.01, tasks: [{ status_code: 20000, status_message: "Ok.", result: [{ items: [] }] }] });
+    if (endpoint.includes("keyword_suggestions")) {
+      return Promise.resolve({ status_code: 20000, status_message: "Ok.", cost: 0.01, tasks: [{ status_code: 20000, status_message: "Ok.", result: [{ items: [suggestion("spec driven development", 9900), suggestion("spec-driven development", 9900), suggestion("spec-driven  development tools", 50)] }] }] });
+    }
+    if (endpoint.includes("serp")) {
+      serps.push((body as { keyword: string }[])[0].keyword);
+      return Promise.resolve(fixture("serp.json"));
+    }
+    throw new Error(`unexpected ${endpoint}`);
+  });
+  const w = WatchlistSchema.parse({ Seeds: ["spec-driven development"], RankedLimit: 10, IdeasPerSeed: 50, AdsVolume: false, SerpTop: 20 });
+  const r = await pullKeywords(w, api);
+  assertEquals(r.Candidates.map((c) => c.Keyword), ["spec driven development", "spec-driven  development tools"]);
+  assertEquals(r.Candidates[0].Variants, ["spec-driven development"]);
+  assertEquals(serps, ["spec driven development", "spec-driven  development tools"]);
+});

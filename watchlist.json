@@ -28,7 +28,9 @@
     "Fathym Workshops"
   ],
   "Exclude": [
-    "social engineering"
+    "social engineering",
+    "genetic engineering",
+    "bioremediation"
   ],
   "Pages": [
     "/fai",

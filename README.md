@@ -20,8 +20,8 @@ banner.
 | MCP name | API route | Does | Cost |
 | --- | --- | --- | --- |
 | `site-check` | `POST /site/check` | robots.txt, sitemap, every sitemap page, soft-200 probes, internal links | free |
-| `keywords-pull` | `POST /keywords/pull` | DataForSEO: what we rank for, suggestions around each seed, volume, SERP with AI Overview. `{"DryRun": true}` shows the estimate only | about $0.42 a run with the default watch list |
-| `searchconsole-pull` | `POST /searchconsole/pull` | Search Console: queries, pages and the two together, this period and the one before; URL Inspection over a rotating sitemap batch; sitemaps. `report-current` derives striking distance, falling, low CTR for the position, cannibalisation, the branded split and indexing history | free (no price stated by Google) |
+| `keywords-pull` | `POST /keywords/pull` | DataForSEO: what we rank for, suggestions around each seed, volume, SERP with AI Overview. `{"DryRun": true}` shows the estimate only | about $0.42 a run with the default watch list. Takes about 3.5 minutes, so it **starts and answers at once**; `report-current` shows it running, then its result. A second start is refused. `{"Wait": true}` answers when done |
+| `searchconsole-pull` | `POST /searchconsole/pull` | Search Console: queries, pages and the two together, this period and the one before; URL Inspection over a rotating sitemap batch; sitemaps. `report-current` derives striking distance, falling, low CTR for the position, cannibalisation, the branded split and indexing history. Starts and answers at once, like `keywords-pull` | free (no price stated by Google) |
 | `opportunities-scan` | `POST /opportunities/scan` | issues changed since the last scan in dev-space, web-runtime and fathym-research, with the watch-list terms each mentions | free |
 | `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before | free |
 | `report-history` | `POST /report/history` | past runs of one kind | free |
@@ -37,7 +37,7 @@ Prompts: `weekly-site-review`, `opportunity-review`.
 | --- | --- | --- |
 | `SEARCH_HEALTH_DATA` | `~/.search-health` | the fai vault: one snapshot per run, `snapshots/{time}-{kind}.json` |
 | `SEARCH_HEALTH_WATCHLIST` | `./watchlist.json` | seeds, scan terms, pages and pull limits. A person edits it; no tool writes it |
-| `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD`, or `DATAFORSEO_ENV_FILE` | `~/.config/dataforseo/env` | DataForSEO credentials |
+| `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD`, or `DATAFORSEO_ENV_FILE` | `~/.config/dataforseo/env` | DataForSEO credentials. ⚠️ On Windows, Notepad saves `env` as `env.txt`, which isn't read: choose "All files" when saving, or rename it. The error names the `.txt` file when it finds one |
 | `GSC_CREDENTIALS` | `~/.config/search-health/gsc.json` | Search Console credential (below) |
 | `GSC_PROPERTY` | `sc-domain:fathym.com` | the Search Console property (`https://www.fathym.com/` for a URL-prefix one) |
 | `GITHUB_TOKEN` | `gh auth token` at run time | for the opportunities scan; never written anywhere |
@@ -45,6 +45,9 @@ Prompts: `weekly-site-review`, `opportunity-review`.
 
 ⛔ No credential is ever committed: `.gitignore` excludes `.env`, and every credential above lives outside
 the repo.
+
+While a long pull runs, a marker sits in `<SEARCH_HEALTH_DATA>/running/<kind>.json`; a pull that fails in the
+background leaves `running/<kind>.failed.json`, which `report-current` shows.
 
 ## Search Console access
 
