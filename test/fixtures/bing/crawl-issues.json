@@ -1,0 +1,11 @@
+{
+ "d": [
+  {
+   "__type": "UrlWithCrawlIssues:#Microsoft.Bing.Webmaster.Api",
+   "HttpCode": 404,
+   "InLinks": 2,
+   "Issues": "Code4xx",
+   "Url": "https://fathym.com/old"
+  }
+ ]
+}

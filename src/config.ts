@@ -85,3 +85,19 @@ export async function githubToken(): Promise<string> {
   if (!token) throw new Error("No GitHub token: set GITHUB_TOKEN, or sign in with `gh auth login`.");
   return token;
 }
+
+/**
+ * The Bing Webmaster API key (6.4.3): BING_WEBMASTER_API_KEY first, so a hosted workbench takes it as an
+ * Environment value (D-6.12), else BING_WEBMASTER_API_KEY in a KEY=VALUE file (BING_WEBMASTER_ENV_FILE, default
+ * ~/.config/search-health/bing.env). Read when a pull needs it; never logged or returned.
+ *
+ * @throws {Error} when neither holds a key, naming the README section that says how to make one
+ */
+export async function bingApiKey(): Promise<string> {
+  const fromEnv = env("BING_WEBMASTER_API_KEY");
+  if (fromEnv) return fromEnv;
+  const file = env("BING_WEBMASTER_ENV_FILE") ?? join(home(), ".config", "search-health", "bing.env");
+  const key = await Deno.readTextFile(file).then((t) => parseEnvFile(t).BING_WEBMASTER_API_KEY, () => undefined);
+  if (!key) throw new Error(`No Bing Webmaster API key: set BING_WEBMASTER_API_KEY, or put it in ${file}. See README.md, "Bing Webmaster access".`);
+  return key;
+}

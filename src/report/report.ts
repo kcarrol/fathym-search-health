@@ -9,6 +9,8 @@ import type { KeywordsResult } from "../keywords/pull.ts";
 import type { GscResult } from "../gsc/pull.ts";
 import type { OpportunitiesResult } from "../opportunities/scan.ts";
 import { searchConsoleReports } from "../gsc/reports.ts";
+import type { BingResult } from "../bing/pull.ts";
+import { bingReports } from "../bing/reports.ts";
 import { readWatchlist, type Watchlist, WatchlistSchema } from "../watchlist.ts";
 import { runState } from "../jobs.ts";
 
@@ -102,6 +104,17 @@ export async function current(dataDir: string, watch?: Watchlist) {
         Sources: cur.Sources, Changes: diffGsc(cur, results(previous)),
         Reports: searchConsoleReports(pulls, watch ?? await watchSettings(), results<SiteReport>((await readHistory(dataDir, "site", 1))[0])?.SitemapUrls),
       };
+    } else if (kind === "bing") {
+      const cur = results<BingResult>(latest)!;
+      const pulls = (await readHistory(dataDir, "bing", 2)).map((p) => results<BingResult>(p)!);
+      const sitemap = results<SiteReport>((await readHistory(dataDir, "site", 1))[0])?.SitemapUrls;
+      out.bing = {
+        LastRun, PreviousRun, Site: cur.Site, Range: cur.Range, PreviousRange: cur.PreviousRange,
+        Rows: { Queries: cur.Queries.length, Pages: cur.Pages.length, QueryPages: cur.QueryPages.length, Traffic: cur.Traffic.length, CrawlIssues: cur.CrawlIssues.length },
+        Feeds: cur.Feeds, Sources: cur.Sources,
+        Note: "Bing figures, never to be added to Google's. Bing dates its stats weekly with no stated window; the ranges are read from its rows.",
+        Reports: bingReports(pulls, watch ?? await watchSettings(), sitemap),
+      };
     } else {
       const cur = results<OpportunitiesResult>(latest)!;
       out.opportunities = { LastRun, Since: cur.Since, Issues: cur.Issues.length, Mentioning: cur.Issues.filter((i) => i.Mentions.length).slice(0, 30) };
@@ -141,11 +154,13 @@ export async function exportToDevSpace(dataDir: string, devSpace: string) {
   const [site] = await readHistory(dataDir, "site", 1);
   const [opp] = await readHistory(dataDir, "opportunities", 1);
   const [gsc] = await readHistory(dataDir, "searchconsole", 1);
-  if (site || opp || gsc) {
-    const dir = `research/fathym-marketing/site-health/${dated([site, gsc, opp].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!)}`;
+  const [bing] = await readHistory(dataDir, "bing", 1);
+  if (site || opp || gsc || bing) {
+    const dir = `research/fathym-marketing/site-health/${dated([site, gsc, bing, opp].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!)}`;
     if (site) await write(`${dir}/raw/site-check.json`, JSON.stringify(site.Results, null, 2));
     if (opp) await write(`${dir}/raw/opportunities.json`, JSON.stringify(opp.Results, null, 2));
     if (gsc) await write(`${dir}/raw/search-console.json`, JSON.stringify(gsc.Results, null, 2));
+    if (bing) await write(`${dir}/raw/bing.json`, JSON.stringify(bing.Results, null, 2));
     await write(`${dir}/README.md`, siteMarkdown(report));
   }
   return { Written: written, Note: "Written, not committed. Review and commit to dev-space integration." };
@@ -174,6 +189,8 @@ function siteMarkdown(r: Record<string, unknown>): string {
   }
   const g = r.searchconsole as { LastRun: string; Range: { Start: string; End: string }; Totals: { Clicks: number; Impressions: number }; Reports?: ReturnType<typeof searchConsoleReports> } | undefined;
   if (g?.LastRun && g.Reports) md += gscMarkdown(g as Required<typeof g>);
+  const bg = r.bing as { LastRun: string; Range: { Start: string; End: string } | null; Reports?: ReturnType<typeof bingReports> } | undefined;
+  if (bg?.LastRun && bg.Reports) md += bingMarkdown(bg as Required<typeof bg>);
   if (o?.LastRun) {
     md += `## Opportunities\n\nIssues changed since ${o.Since}, scanned ${o.LastRun}, that mention a watch-list term:\n\n`;
     md += o.Mentioning.map((i) => `- ${i.Repo}#${i.Number} ${i.Title} (${i.Mentions.join(", ")})`).join("\n") + "\n";
@@ -201,5 +218,26 @@ function gscMarkdown(g: { LastRun: string; Range: { Start: string; End: string }
   md += `### Branded split\n\nBrand terms: ${b.Brand.join(", ")}. ${b.Note} Source: ${b.Source}.\n\n| | Queries | Clicks | Impressions |\n| --- | --- | --- | --- |\n| Branded | ${b.Branded.Queries} | ${b.Branded.Clicks} | ${b.Branded.Impressions} |\n| Everything else | ${b.NonBranded.Queries} | ${b.NonBranded.Clicks} | ${b.NonBranded.Impressions} |\n\n`;
   const ih = R.IndexingHistory;
   md += `### Indexing history\n\nAcross ${ih.PullsRead} kept pulls. Source: ${ih.Source}.\n\n` + list(ih.Changes, (x) => `${x.Url}: ${x.Before.Verdict} → ${x.Now.Verdict} (${x.Now.Coverage ?? ""})`, "No verdict changed.");
+  return md;
+}
+
+/** The Bing section of the site-health export: the same reports with Bing named, crawl history, and AI citations. */
+function bingMarkdown(b: { LastRun: string; Range: { Start: string; End: string } | null; Reports: ReturnType<typeof bingReports> }): string {
+  const R = b.Reports;
+  const list = <T>(items: T[], line: (i: T) => string, none: string) => (items.length ? items.slice(0, 15).map((i) => `- ${line(i)}`).join("\n") : `- ${none}`) + "\n\n";
+  const range = b.Range ? `${b.Range.Start} to ${b.Range.End}` : "no dated rows";
+  let md = `## Bing\n\nPulled ${b.LastRun}, ${range} (Bing dates its rows weekly; ranges read from them). Bing figures, never added to Google's. Raw pull in \`raw/bing.json\`.\n\n`;
+  const sd = R.StrikingDistance;
+  md += `### Striking distance (Bing)\n\nSource: ${sd.Source}.\n\n` + list(sd.Queries, (q) => `${q.Query}: position ${q.Position.toFixed(1)}, ${q.Impressions} impressions, ${q.Clicks} clicks`, "No query in the band.");
+  const f = R.Falling.VsPreviousPeriod;
+  md += `### Falling (Bing)\n\n` + (f ? list(f.Pages, (p) => `${p.Page}: clicks ${p.Clicks.Was} → ${p.Clicks.Now}, impressions ${p.Impressions.Was} → ${p.Impressions.Now}`, "No page in the sitemap fell.") : "No previous period in this pull.\n\n");
+  md += `### Low CTR for the position (Bing)\n\n` + list(R.LowCtr.Pages, (p) => `${p.Page}: CTR ${(p.Ctr * 100).toFixed(1)}% at position ${p.RoundedPosition}, site median ${(p.SiteMedianCtr * 100).toFixed(1)}%`, "No page flagged.");
+  md += `### Cannibalisation (Bing)\n\n${R.Cannibalisation.Note}\n\n` + list(R.Cannibalisation.Queries, (q) => `${q.Query}: ${q.Pages.map((p) => `${p.Page} (${p.Impressions})`).join(", ")}`, "No query had two pages in the sitemap with impressions.");
+  const bs = R.BrandSplit;
+  md += `### Branded split (Bing)\n\n| | Queries | Clicks | Impressions |\n| --- | --- | --- | --- |\n| Branded | ${bs.Branded.Queries} | ${bs.Branded.Clicks} | ${bs.Branded.Impressions} |\n| Everything else | ${bs.NonBranded.Queries} | ${bs.NonBranded.Clicks} | ${bs.NonBranded.Impressions} |\n\n`;
+  const ch = R.CrawlHistory;
+  md += `### Crawl history (Bing)\n\nSource: ${ch.Source}. ${ch.Current.length} current crawl issues.\n\n` + list(ch.New, (i) => `new: ${i.Url} (${i.Issues}, HTTP ${i.HttpCode})`, "No new crawl issue since the last pull.") + list(ch.Cleared, (i) => `cleared: ${i.Url} (${i.Issues})`, "None cleared.");
+  const ai = R.AiCitations as { Available?: boolean; Note?: string };
+  md += `### AI citations (Bing)\n\n${ai.Available === false ? ai.Note : "See raw/bing.json AiPerformance."}\n\n`;
   return md;
 }

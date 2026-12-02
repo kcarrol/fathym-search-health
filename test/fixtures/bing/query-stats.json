@@ -1,0 +1,58 @@
+{
+ "d": [
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 8.2,
+   "AvgImpressionPosition": 8.2,
+   "Clicks": 1,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 60,
+   "Query": "context engineering"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 8.6,
+   "AvgImpressionPosition": 8.6,
+   "Clicks": 1,
+   "Date": "/Date(1768694400000-0800)/",
+   "Impressions": 40,
+   "Query": "context engineering"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 7.0,
+   "AvgImpressionPosition": 7.0,
+   "Clicks": 3,
+   "Date": "/Date(1766275200000-0800)/",
+   "Impressions": 90,
+   "Query": "context engineering"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 1.0,
+   "AvgImpressionPosition": 1.0,
+   "Clicks": 10,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 30,
+   "Query": "fathym"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 12.0,
+   "AvgImpressionPosition": 12.0,
+   "Clicks": 0,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 25,
+   "Query": "what is an mcp server"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 1.0,
+   "AvgImpressionPosition": 1.0,
+   "Clicks": 0,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 5,
+   "Query": "site:fathym.com"
+  }
+ ]
+}

@@ -22,6 +22,7 @@ banner.
 | `site-check` | `POST /site/check` | robots.txt, sitemap, every sitemap page, soft-200 probes, internal links | free |
 | `keywords-pull` | `POST /keywords/pull` | DataForSEO: what we rank for, suggestions around each seed, volume, SERP with AI Overview. `{"DryRun": true}` shows the estimate only | about $0.42 a run with the default watch list. Takes about 3.5 minutes, so it **starts and answers at once**; `report-current` shows it running, then its result. A second start is refused. `{"Wait": true}` answers when done |
 | `searchconsole-pull` | `POST /searchconsole/pull` | Search Console: queries, pages and the two together, this period and the one before; URL Inspection over a rotating sitemap batch; sitemaps. `report-current` derives striking distance, falling, low CTR for the position, cannibalisation, the branded split and indexing history. Starts and answers at once, like `keywords-pull` | free (no price stated by Google) |
+| `bing-pull` | `POST /bing/pull` | Bing Webmaster Tools: queries and pages (weekly rows), pages for the top 20 non-brand queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, sitemaps. `report-current` gives the same reports as Search Console, named Bing, plus crawl history. Bing's AI Performance (Copilot citations) has no API, so it isn't read | free |
 | `opportunities-scan` | `POST /opportunities/scan` | issues changed since the last scan in dev-space, web-runtime and fathym-research, with the watch-list terms each mentions | free |
 | `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before | free |
 | `report-history` | `POST /report/history` | past runs of one kind | free |
@@ -39,6 +40,8 @@ Prompts: `weekly-site-review`, `opportunity-review`.
 | `SEARCH_HEALTH_WATCHLIST` | `./watchlist.json` | seeds, scan terms, pages and pull limits. A person edits it; no tool writes it |
 | `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD`, or `DATAFORSEO_ENV_FILE` | `~/.config/dataforseo/env` | DataForSEO credentials. ⚠️ On Windows, Notepad saves `env` as `env.txt`, which isn't read: choose "All files" when saving, or rename it. The error names the `.txt` file when it finds one |
 | `GSC_CREDENTIALS` | `~/.config/search-health/gsc.json` | Search Console credential (below) |
+| `BING_WEBMASTER_API_KEY`, or `BING_WEBMASTER_ENV_FILE` | `~/.config/search-health/bing.env` (`BING_WEBMASTER_API_KEY=…`) | Bing Webmaster API key (below). Hosted, set the variable |
+| `BING_SITE` | `https://fathym.com/` | the site as verified in Bing Webmaster Tools |
 | `GSC_PROPERTY` | `sc-domain:fathym.com` | the Search Console property (`https://www.fathym.com/` for a URL-prefix one) |
 | `GITHUB_TOKEN` | `gh auth token` at run time | for the opportunities scan; never written anywhere |
 | `FATHYM_DEV_SPACE` | `~/fathym-dev-space` | where `report-export` writes |
@@ -74,10 +77,26 @@ either shape below.
 and a JSON key in the same project, save the key as the credential file (`chmod 600`), and add the service
 account's email to the property as a **Restricted** user under Settings → Users and permissions.
 
+## Bing Webmaster access
+
+Read-only, through Bing's JSON API (`https://ssl.bing.com/webmaster/api.svc/json/…`) with an API key. One key
+belongs to one Bing user and works for every site they have verified.
+
+1. Sign in to Bing Webmaster Tools with the account that has fathym.com, and check the site is listed.
+2. **Settings** (top right) → **API Access** → accept the terms → **API Key** → **Generate API Key**.
+3. Save it outside the repo, readable by you only:
+   `mkdir -p ~/.config/search-health && printf 'BING_WEBMASTER_API_KEY=%s\n' '<the key>' > ~/.config/search-health/bing.env && chmod 600 ~/.config/search-health/bing.env`
+   (or set `BING_WEBMASTER_API_KEY`). ⛔ Never paste it into a chat or commit it.
+4. If the site in Bing is not `https://fathym.com/`, set `BING_SITE` to the one listed.
+5. Run `bing-pull`.
+
+Deleting the key in Bing and generating a new one stops the old one working. **AI Performance** (citations in
+Copilot and Bing's AI summaries) is on screen only: Bing documents no API for it.
+
 ## Tests
 
 `deno task test`: site checks, DataForSEO parsing against recorded responses (2026-11-20), Search Console
-against Google's documented response shapes and its six reports, the consent helper and the OAuth token
+against Google's documented response shapes and its six reports, Bing against its documented JSON shapes and the same reports, long pulls that start and return, the consent helper and the OAuth token
 exchange (no network), the opportunities scan, the report and its export, the Web page, and the workbench
 through `fai run` over MCP, the API and the Web page.
 

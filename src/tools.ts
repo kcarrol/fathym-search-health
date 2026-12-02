@@ -1,13 +1,13 @@
 /**
- * The workbench's five tools. MCP names come out as `site-check`, `keywords-pull`, `searchconsole-pull`,
+ * The workbench's six tools. MCP names come out as `site-check`, `keywords-pull`, `searchconsole-pull`, `bing-pull`,
  * `opportunities-scan` and `report-current` / `report-history` / `report-export`; API mode serves the same
  * methods as `POST /{tool}/{method}`. Inputs are validated here, because fAI passes API and in-process
  * calls through as given. Every run is kept as a snapshot in the vault.
  */
 import { z } from "zod";
 import { Tool } from "@fathym/fai/tools";
-import { dataDir, devSpaceDir, env, githubToken, SITE } from "./config.ts";
-import { type Kind, readHistory, SnapshotVault } from "./vault/SnapshotVault.ts";
+import { bingApiKey, dataDir, devSpaceDir, env, githubToken, SITE } from "./config.ts";
+import { type Kind, KINDS, readHistory, SnapshotVault } from "./vault/SnapshotVault.ts";
 import { checkSite, type SiteReport } from "./site/check.ts";
 import { httpFetcher } from "./site/sitemap.ts";
 import { DataForSeo } from "./keywords/dataforseo.ts";
@@ -18,6 +18,7 @@ import { httpGscFetch, pullSearchConsole } from "./gsc/pull.ts";
 import { httpGitHub, scanOpportunities } from "./opportunities/scan.ts";
 import { current, exportToDevSpace, history } from "./report/report.ts";
 import { background } from "./jobs.ts";
+import { type BingFetch, httpBingFetch, pullBing } from "./bing/pull.ts";
 
 /** What the tools reach the outside world through; tests swap these. */
 export interface Deps {
@@ -26,6 +27,7 @@ export interface Deps {
   Fetch?: ReturnType<typeof httpFetcher>;
   DataForSeo?: DataForSeo;
   Gsc?: Parameters<typeof pullSearchConsole>[0];
+  Bing?: BingFetch;
   GitHub?: Parameters<typeof scanOpportunities>[0];
   Watchlist?: () => ReturnType<typeof readWatchlist>;
 }
@@ -128,6 +130,23 @@ export function tools(d: Deps = {}) {
       },
     }));
 
+  const BingArgs = z.object({ QueryPageTop: z.number().int().min(0).max(100).optional().describe("Top non-brand queries read with their pages, one call each (default 20).") });
+  const Bing = Tool("Bing", "fathym.com as Bing sees it, from Bing Webmaster Tools (read-only)")
+    .Vaults({ Snapshots: SnapshotVault() })
+    .Handle(z.object({
+      Pull: fn(BingArgs, "Read Bing Webmaster Tools: queries and pages with clicks, impressions and position (weekly rows), pages for the top queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, and the sitemaps Bing read. Keeps the result. Bing's AI Performance (Copilot citations) has no API, so it is not read here."),
+    }))
+    .Execute((ctx) => Promise.resolve({
+      Pull: async (args: unknown) => {
+        const { QueryPageTop } = BingArgs.parse(args ?? {});
+        const w = await watchlist();
+        const result = await pullBing(d.Bing ?? httpBingFetch(bingApiKey), { Site: env("BING_SITE") ?? "https://fathym.com/", Pages: w.Pages, Brand: w.Brand, QueryPageTop });
+        await keep(ctx, data(), "bing", result);
+        const { bing } = await current(data()) as { bing: unknown };
+        return bing;
+      },
+    }));
+
   const ScanArgs = z.object({ Since: z.iso.datetime({ offset: true }).optional().describe("Scan issues updated since this time. Default: the last scan, or 14 days ago.") });
   const Opportunities = Tool("Opportunities", "Changes in our own work that might change what we watch")
     .Vaults({ Snapshots: SnapshotVault() })
@@ -146,7 +165,7 @@ export function tools(d: Deps = {}) {
       },
     }));
 
-  const HistoryArgs = z.object({ Kind: z.enum(["site", "keywords", "searchconsole", "opportunities"]), Limit: z.number().int().min(1).max(100).optional() });
+  const HistoryArgs = z.object({ Kind: z.enum(KINDS), Limit: z.number().int().min(1).max(100).optional() });
   const Report = Tool("Report", "The current answer, its history, and an export into dev-space")
     .Handle(z.object({
       Current: fn(z.object({}), "Is the site healthy, and what should we write next? The latest result of each kind, with what changed since the run before and when each last ran. Calls nothing outside."),
@@ -162,5 +181,5 @@ export function tools(d: Deps = {}) {
       Export: () => exportToDevSpace(data(), devSpaceDir()),
     }));
 
-  return { Site, Keywords, SearchConsole, Opportunities, Report };
+  return { Site, Keywords, SearchConsole, Bing, Opportunities, Report };
 }

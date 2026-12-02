@@ -1,0 +1,10 @@
+{
+ "d": [
+  {
+   "__type": "RankAndTrafficStats:#Microsoft.Bing.Webmaster.Api",
+   "Clicks": 12,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 200
+  }
+ ]
+}

@@ -33,14 +33,27 @@ ${table(["Page", "Position", "CTR", "Site median", "Impressions"], lc.Pages.slic
 ${table(["Query", "Our pages (impressions)"], c.Queries.slice(0, 25).map((q: any) => [esc(q.Query), q.Pages.map((p: any) => `${esc(p.Page)} (${esc(p.Impressions)})${p.InSitemap ? "" : " <small>not in sitemap</small>"}`).join("<br>")]), "No query had two pages in the sitemap with impressions.")}
 <h3>Branded split <small>${esc(b.Brand.join(", "))} · ${esc(b.Note)}</small></h3>
 ${table(["", "Queries", "Clicks", "Impressions"], [["Branded", esc(b.Branded.Queries), esc(b.Branded.Clicks), esc(b.Branded.Impressions)], ["Everything else", esc(b.NonBranded.Queries), esc(b.NonBranded.Clicks), esc(b.NonBranded.Impressions)]], "")}
-<h3>Indexing history <small>across ${esc(ih.PullsRead)} kept pulls</small></h3>
-${table(["URL", "Before", "Now"], ih.Changes.map((x: any) => [esc(x.Url), esc(x.Before.Verdict), `${esc(x.Now.Verdict)} <small>${esc(x.Now.Coverage)}</small>`]), "No verdict changed.")}`;
+${ih ? `<h3>Indexing history <small>across ${esc(ih.PullsRead)} kept pulls</small></h3>
+${table(["URL", "Before", "Now"], ih.Changes.map((x: any) => [esc(x.Url), esc(x.Before.Verdict), `${esc(x.Now.Verdict)} <small>${esc(x.Now.Coverage)}</small>`]), "No verdict changed.")}` : ""}`;
+}
+
+/** Bing (6.4): the same reports read from Bing's rows, its crawl history, and AI citations (or why not). */
+function bingSection(R: any): string {
+  if (!R) return "";
+  const ch = R.CrawlHistory, ai = R.AiCitations;
+  return `${gscReports(R)}
+<h3>Crawl history <small>${esc(ch.Source)}</small></h3>
+${table(["Change", "URL", "Issue", "HTTP"], [...ch.New.map((i: any) => ["new", esc(i.Url), esc(i.Issues), esc(i.HttpCode)]), ...ch.Cleared.map((i: any) => ["cleared", esc(i.Url), esc(i.Issues), esc(i.HttpCode)])], `${esc(ch.Current.length)} current crawl issues; none new or cleared since the last pull.`)}
+${table(["Watch-list page", "HTTP", "Last crawled"], ch.UrlInfo.map((u: any) => [esc(u.Url), esc(u.HttpStatus ?? u.Error ?? "—"), esc(u.LastCrawled ?? "—")]), "")}
+<h3>AI citations <small>${esc(ai.Source ?? "")}</small></h3>
+<p class="m">${ai.Available === false ? esc(ai.Note) : "Read from Bing's AI Performance export."}</p>`;
 }
 
 function page(r: any): string {
   const site = r.site ?? {};
   const kw = r.keywords ?? {};
   const gsc = r.searchconsole ?? {};
+  const bing = r.bing ?? {};
   const opp = r.opportunities ?? {};
   const rows = (items: string[][]) => items.map((c) => `<tr>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -65,6 +78,9 @@ ${kw.LastRun ? `<div class="wrap"><table><tr><th>Keyword</th><th>Google Ads volu
 
 <h2>Search Console <small>last pull ${when(gsc.LastRun)}</small></h2>
 ${gsc.LastRun ? `<p>${esc(gsc.Range?.Start)} to ${esc(gsc.Range?.End)}: ${esc(gsc.Totals?.Clicks)} clicks, ${esc(gsc.Totals?.Impressions)} impressions (top rows). ${esc(gsc.NotIndexed?.length ?? 0)} inspected URLs not passing.</p>${gscReports(gsc.Reports)}` : ""}
+
+<h2>Bing <small>last pull ${when(bing.LastRun)}</small></h2>
+${bing.LastRun ? `<p class="m">${bing.Range ? `${esc(bing.Range.Start)} to ${esc(bing.Range.End)}` : "no dated rows"}. ${esc(bing.Note)}</p>${bingSection(bing.Reports)}` : ""}
 
 <h2>Opportunities <small>last scan ${when(opp.LastRun)}</small></h2>
 ${opp.LastRun ? `<p>${esc(opp.Issues)} issues changed since ${esc(opp.Since)}; these mention a watch-list term:</p>

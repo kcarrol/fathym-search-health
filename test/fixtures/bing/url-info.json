@@ -1,0 +1,13 @@
+{
+ "d": {
+  "__type": "UrlInfo:#Microsoft.Bing.Webmaster.Api",
+  "AnchorCount": 3,
+  "DiscoveryDate": "/Date(1764633600000-0800)/",
+  "DocumentSize": 1000,
+  "HttpStatus": 200,
+  "IsPage": true,
+  "LastCrawledDate": "/Date(1768867200000-0800)/",
+  "TotalChildUrlCount": 0,
+  "Url": "https://fathym.com/fai"
+ }
+}

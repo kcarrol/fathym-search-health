@@ -1,0 +1,58 @@
+{
+ "d": [
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 8.2,
+   "AvgImpressionPosition": 8.2,
+   "Clicks": 1,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 60,
+   "Query": "https://fathym.com/blog/context-engineering"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 7.0,
+   "AvgImpressionPosition": 7.0,
+   "Clicks": 4,
+   "Date": "/Date(1766275200000-0800)/",
+   "Impressions": 100,
+   "Query": "https://fathym.com/blog/context-engineering"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 1.0,
+   "AvgImpressionPosition": 1.0,
+   "Clicks": 10,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 30,
+   "Query": "https://fathym.com/"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 6.0,
+   "AvgImpressionPosition": 6.0,
+   "Clicks": 0,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 40,
+   "Query": "https://fathym.com/fai"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 6.0,
+   "AvgImpressionPosition": 6.0,
+   "Clicks": 2,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 40,
+   "Query": "https://fathym.com/openx"
+  },
+  {
+   "__type": "QueryStats:#Microsoft.Bing.Webmaster.Api",
+   "AvgClickPosition": 6.0,
+   "AvgImpressionPosition": 6.0,
+   "Clicks": 2,
+   "Date": "/Date(1769299200000-0800)/",
+   "Impressions": 40,
+   "Query": "https://fathym.com/workbenches"
+  }
+ ]
+}

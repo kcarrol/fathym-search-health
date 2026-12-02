@@ -9,6 +9,8 @@
         "DATAFORSEO_ENV_FILE": "${DATAFORSEO_ENV_FILE:-}",
         "GSC_CREDENTIALS": "${GSC_CREDENTIALS:-}",
         "GSC_PROPERTY": "${GSC_PROPERTY:-}",
+        "BING_WEBMASTER_ENV_FILE": "${BING_WEBMASTER_ENV_FILE:-}",
+        "BING_SITE": "${BING_SITE:-}",
         "FATHYM_DEV_SPACE": "${FATHYM_DEV_SPACE:-}",
         "HOME": "${HOME}",
         "PATH": "${PATH}"

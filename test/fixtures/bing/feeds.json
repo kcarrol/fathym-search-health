@@ -1,0 +1,15 @@
+{
+ "d": [
+  {
+   "__type": "Feed:#Microsoft.Bing.Webmaster.Api",
+   "Compressed": false,
+   "FileSize": 100,
+   "LastCrawled": "/Date(1769212800000-0800)/",
+   "Status": "Success",
+   "Submitted": "/Date(1764633600000-0800)/",
+   "Type": "Sitemap",
+   "Url": "https://www.fathym.com/sitemap.xml",
+   "UrlCount": 120
+  }
+ ]
+}

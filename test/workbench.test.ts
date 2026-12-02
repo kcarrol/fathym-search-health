@@ -15,7 +15,7 @@ initWorkbenchTelemetry(); // keeps fAI's debug logging out of the test output
 
 const FAI = "jsr:@fathym/fai@0.0.1009";
 const ROOT = fromFileUrl(new URL("..", import.meta.url));
-const TOOLS = ["keywords-pull", "opportunities-scan", "report-current", "report-export", "report-history", "searchconsole-pull", "site-check"];
+const TOOLS = ["bing-pull", "keywords-pull", "opportunities-scan", "report-current", "report-export", "report-history", "searchconsole-pull", "site-check"];
 
 /** A site whose one page loses its canonical between two checks. */
 function changingSite() {
@@ -54,7 +54,7 @@ Deno.test("tools: two site checks are kept in the vault, and the second reports 
 });
 
 Deno.test({
-  name: "mcp: fai run serves the seven tools and two prompts over stdio",
+  name: "mcp: fai run serves the eight tools and two prompts over stdio",
   sanitizeOps: false, // the MCP SDK's stdio transport leaves a timer behind
   sanitizeResources: false,
 }, async () => {
