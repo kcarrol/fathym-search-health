@@ -249,6 +249,72 @@ most of an 11-minute pull.
 server logs), 404s from URLs AI assistants made up. Not taken from Onsite: multi-site portfolios, teams and
 sharing, Google-update markers, chart polish. No schedule and no alerts (D-6.6).
 
+## What Bing answers (6.4, Kilian, 2026-12-02)
+
+Bing Webmaster Tools beside Search Console (D-6.13). Kilian: "we should incorporate Bing Webmaster as part
+of this". The reason it matters now: the first full keyword pull found an AI Overview on all 20 Google
+results pages it checked, none citing fathym.com (dev-space#143 comment 7322531617), and Bing is the only
+engine that reports AI citations to the site owner.
+
+**What the API offers** (learn.microsoft.com/bingwebmaster and the `IWebmasterApi` reference, read
+2026-12-02). JSON at `https://ssl.bing.com/webmaster/api.svc/json/<Method>?apikey=<key>&siteUrl=<site>`; an
+invalid key answers 400 `{"ErrorCode":3,"Message":"InvalidApiKey"}` (probed 2026-12-02, so the JSON route
+is live after the SOAP/POX retirement of 2026-08-31). One key per user, for every site they have verified
+(Settings → API Access → API Key). No rate limit is stated.
+
+| Call | Fields | Used for |
+| --- | --- | --- |
+| `GetQueryStats` | Query, Date, Clicks, Impressions, AvgClickPosition, AvgImpressionPosition ("updated every week") | queries |
+| `GetPageStats` | the same, keyed by page | pages |
+| `GetQueryPageStats` (one query) | the same, per page | cannibalisation, for the top 20 non-brand queries by impressions |
+| `GetRankAndTrafficStats` | Date, Clicks, Impressions, daily, all verticals including Chat since 2023-03-24 | totals over time |
+| `GetCrawlIssues` | Url, HttpCode, Issues, InLinks | crawl problems, and their changes between pulls |
+| `GetUrlInfo` (one URL) | HttpStatus, LastCrawledDate, DiscoveryDate, … | the watch list's `Pages` |
+| `GetFeeds` | Url, Status, LastCrawled, UrlCount | the sitemaps Bing read |
+
+**The reports.** Bing's rows are reshaped into the shape Search Console's reports read, so the same functions
+answer: striking distance (on `AvgImpressionPosition`), falling, low CTR for the position (CTR = clicks /
+impressions), cannibalisation and the branded split. Rows are dated weekly with no stated window, so "this
+period" is the last 28 days of row dates and "previous" the 28 before, and each report states the ranges it
+read. Bing has no URL Inspection: its indexing history is **crawl history**, the crawl issues that appeared or
+cleared between kept pulls, with `GetUrlInfo` for the watch-list pages. ⛔ Bing and Google figures sit side
+by side with their engine named, never summed.
+
+**AI citations.** Bing's AI Performance report shows citations of our pages in Copilot and Bing's AI
+summaries, the grounding queries behind them, and their trend (blogs.bing.com, February, June and October
+2026). It has **no API method** in the reference, and none of those posts mentions one or an export. So the
+AI citations report reads an export when Kilian finds one in the UI (`AiPerformanceExport`, a file path),
+and otherwise says plainly that Bing offers it only on screen. ⛔ No screen-scraping (D-6.6). When it reads,
+it lists cited pages and queries, the trend, and pages that rank in either engine but are never cited.
+AI Performance counts citations, not clicks or traffic.
+
+**Access.** The key is read from `BING_WEBMASTER_API_KEY` first, so hosting needs no code change (the lesson of
+D-6.12), else from `BING_WEBMASTER_ENV_FILE` (default `~/.config/search-health/bing.env`, `KEY=VALUE`,
+mode 600). Kilian creates it and places the file. Never in git, a transcript or an export.
+
+## Long pulls (6.4, from QA row 36)
+
+A full keyword pull takes about 3.5 minutes (28 DataForSEO calls). Claude Code gave up on the tool call after
+60 seconds and reported it failed, while the server saved and was charged for the pull (dev-space#143 comment
+7322531617): a user who believed "failed" and asked again would pay twice.
+
+- `keywords-pull` and `searchconsole-pull` **start and return**: the call answers at once with
+  `{ Status: "started", StartedAt, ResultWillLandAt, CheckWith: "report-current" }`, and the pull carries on
+  inside the running server.
+- While it runs, a marker `running/<kind>.json` sits in the data folder and `report-current` shows the kind as
+  `Running`. **A second start is refused**, not charged. A marker older than 15 minutes is stale and ignored.
+  The marker is removed when the pull ends, saved or failed; a failure is kept in the marker's place as
+  `running/<kind>.failed.json` so the next `report-current` says what happened.
+- `Wait: true` keeps the old behaviour (answer when done), for tests and scripts.
+
+**Keyword candidate changes from the same run.** Candidates that differ only by a hyphen or a space ("spec
+driven development", "spec-driven development") are one candidate, the higher-volume form kept and the other
+listed as a variant, so they no longer take two of the results-page checks. Off-topic ideas are excluded in
+the watch list, which a person edits (Kilian, 2026-12-02: "genetic engineering", "bioremediation").
+
+**Not yet.** IndexNow and URL submission, or any write to Bing (the workbench only reads, D-6.4). Bing's
+"REST APIs", which the retirement note points to without a reference.
+
 ## Alternatives considered and dropped
 
 | Alternative | Why dropped | Log |
