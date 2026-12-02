@@ -282,10 +282,15 @@ by side with their engine named, never summed.
 
 **AI citations.** Bing's AI Performance report shows citations of our pages in Copilot and Bing's AI
 summaries, the grounding queries behind them, and their trend (blogs.bing.com, February, June and October
-2026). It has **no API method** in the reference, and none of those posts mentions one or an export. So the
-AI citations report reads an export when Kilian finds one in the UI (`AiPerformanceExport`, a file path),
-and otherwise says plainly that Bing offers it only on screen. ⛔ No screen-scraping (D-6.6). When it reads,
-it lists cited pages and queries, the trend, and pages that rank in either engine but are never cited.
+2026). It has **no API method** in the reference, and none of those posts mentions one. The page does offer
+**downloads** (Kilian, 2026-12-02): the overview chart (`"Date","Citations","Cited Pages"`, daily), and under
+List By, Pages (`"Page","Citations"`) and Grounding Queries (`"Grounding Query","Intent","Topic","Citations",
+"Citation Share"`; Bing showed "No data available" for fathym.com, so nothing downloaded). So `bing-pull` takes
+the downloaded files (`AiPerformanceExports`, file paths), tells them apart by header, and keeps them in the
+pull; without them the report says where to get them. ⛔ No screen-scraping (D-6.6). It lists the daily trend,
+cited pages (marking any outside the sitemap: an old URL still being cited), grounding queries when there are
+any, and pages that get impressions in either engine but are never cited. The pages download states no date
+range, and its total need not match the daily one.
 AI Performance counts citations, not clicks or traffic.
 
 **Access.** The key is read from `BING_WEBMASTER_API_KEY` first, so hosting needs no code change (the lesson of

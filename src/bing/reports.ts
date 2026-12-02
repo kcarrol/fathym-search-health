@@ -72,18 +72,48 @@ export function crawlHistory(pulls: BingResult[]) {
   };
 }
 
-/** Citations of our pages in Copilot and Bing's AI summaries. Bing offers them on screen only (DESIGN.md). */
-export function aiCitations(b: BingResult) {
-  return b.AiPerformance
-    ? b.AiPerformance
-    : { Available: false as const, Source: b.Sources.AiPerformance, Note: "Bing's AI Performance report (citations in Copilot and Bing's AI summaries) has no API method and no export we have found; read it in Bing Webmaster Tools → AI Performance." };
+const norm = (u: string) => u.replace("://www.", "://").replace(/\/$/, "");
+
+/**
+ * Citations of our pages in Copilot and Bing's AI summaries, from Bing's AI Performance downloads: the daily
+ * trend, the cited pages (each marked if it is outside the sitemap: an old URL still being cited), grounding
+ * queries when Bing has them, and the pages that get search impressions in either engine but are never cited.
+ * Citations are not clicks or traffic, and Bing calls the data "a sample of overall activity".
+ */
+export function aiCitations(b: BingResult, sitemap?: Set<string>, ranking: { Page: string; Impressions: number; Engine: string }[] = []) {
+  const ai = b.AiPerformance;
+  if (!ai) {
+    return { Available: false as const, Source: b.Sources.AiPerformance, Note: "No AI Performance downloads were read. Bing has no API for them: download them in Bing Webmaster Tools → AI Performance (the overview chart, and List By → Pages / Grounding Queries) and pass the files to bing-pull." };
+  }
+  const listed = sitemap ? new Set([...sitemap].map(norm)) : undefined;
+  const cited = new Set((ai.Pages ?? []).map((p) => norm(p.Page)));
+  const daily = ai.Daily ?? [];
+  const sum = (rows: typeof daily) => rows.reduce((n, r) => n + r.Citations, 0);
+  const notCited = new Map<string, { Page: string; Impressions: number; Engine: string }>();
+  for (const r of ranking) if (!cited.has(norm(r.Page)) && (!listed || listed.has(norm(r.Page)))) {
+    const k = norm(r.Page);
+    if (!notCited.has(k) || notCited.get(k)!.Impressions < r.Impressions) notCited.set(k, r);
+  }
+  return {
+    Available: true as const,
+    Source: b.Sources.AiPerformance,
+    Files: ai.Files,
+    Daily: daily.length
+      ? { Range: { Start: daily[0].Date, End: daily[daily.length - 1].Date }, Total: sum(daily), Last7: sum(daily.slice(-7)), Previous7: sum(daily.slice(-14, -7)), DaysWithCitations: daily.filter((d) => d.Citations > 0).length, Days: daily.length }
+      : null,
+    Pages: ai.Pages ? ai.Pages.map((p) => ({ ...p, InSitemap: listed ? listed.has(norm(p.Page)) : null })) : null,
+    Queries: ai.Queries,
+    RankingNotCited: [...notCited.values()].sort((x, y) => y.Impressions - x.Impressions).slice(0, 15),
+    Note: "Citations, not clicks or traffic; Bing: \"a sample of overall activity\". The pages download states no date range. The daily and pages totals come from separate downloads and need not match.",
+  };
 }
 
 /**
  * All the Bing reports, for `report-current`. `pulls` is newest first. `sitemapUrls` is the latest site check's
  * sitemap; Bing may report pages on the bare host where the sitemap lists www, so both forms count as listed.
+ * `gscPages` (the latest Search Console pages) feed AI citations' pages that rank but are never cited.
  */
-export function bingReports(pulls: BingResult[], s: Settings, sitemapUrls?: string[]) {
+export function bingReports(pulls: BingResult[], s: Settings, sitemapUrls?: string[], gscPages?: { Page: string; Impressions: number }[]) {
   const [cur, last] = pulls;
   const shape = toReportShape(cur);
   const sitemap = sitemapUrls ? new Set(sitemapUrls.flatMap((u) => [u, u.replace("://www.", "://")])) : undefined;
@@ -97,6 +127,9 @@ export function bingReports(pulls: BingResult[], s: Settings, sitemapUrls?: stri
     Cannibalisation: { ...cannib, Note: `${cannib.Note} Bing: read for the top ${cur.QueryPageTop} non-brand queries only (one call each).` },
     BrandSplit: brandSplit(shape, s),
     CrawlHistory: crawlHistory(pulls),
-    AiCitations: aiCitations(cur),
+    AiCitations: aiCitations(cur, sitemap, [
+      ...shape.Pages.map((p) => ({ Page: p.Page, Impressions: p.Impressions, Engine: "Bing" })),
+      ...(gscPages ?? []).map((p) => ({ Page: p.Page, Impressions: p.Impressions, Engine: "Google" })),
+    ]),
   };
 }

@@ -5,6 +5,7 @@
  * method it came from. Bing dates its stats weekly with no stated window, so the ranges are read from the rows.
  */
 import { mentions } from "../opportunities/scan.ts";
+import { type AiPerformance, readAiExports } from "./ai.ts";
 
 /** Calls one JSON method and returns its `d`. */
 export type BingFetch = (method: string, params: Record<string, string>) => Promise<unknown>;
@@ -61,6 +62,8 @@ export interface BingOptions {
   QueryPageTop?: number;
   /** Days in "this period"; the previous period is the same length before it. */
   Days?: number;
+  /** AI Performance CSVs downloaded from Bing Webmaster Tools (there is no API for them). */
+  AiExports?: string[];
 }
 
 export interface BingResult {
@@ -78,8 +81,8 @@ export interface BingResult {
   CrawlIssues: { Url: string; HttpCode: number; Issues: string; InLinks: number }[];
   UrlInfo: { Url: string; HttpStatus?: number; LastCrawled?: string | null; Discovered?: string | null; IsPage?: boolean; Error?: string }[];
   Feeds: { Url: string; Type?: string; Status?: string; LastCrawled?: string | null; UrlCount?: number }[];
-  /** AI Performance has no API method (DESIGN.md); filled from an export when one is read. */
-  AiPerformance: null;
+  /** AI Performance has no API method (DESIGN.md): read from Bing's CSV exports when given, else null. */
+  AiPerformance: AiPerformance | null;
   Sources: Record<string, string>;
 }
 
@@ -137,11 +140,11 @@ export async function pullBing(get: BingFetch, o: BingOptions): Promise<BingResu
     CrawlIssues: ((c as { Url?: string; HttpCode?: number; Issues?: unknown; InLinks?: number }[] | undefined) ?? []).map((r) => ({ Url: r.Url ?? "", HttpCode: r.HttpCode ?? 0, Issues: String(r.Issues ?? ""), InLinks: r.InLinks ?? 0 })),
     UrlInfo,
     Feeds: ((f as Record<string, unknown>[] | undefined) ?? []).map((r) => ({ Url: String(r.Url ?? ""), Type: r.Type as string | undefined, Status: r.Status as string | undefined, LastCrawled: iso(r.LastCrawled), UrlCount: r.UrlCount as number | undefined })),
-    AiPerformance: null,
+    AiPerformance: o.AiExports?.length ? await readAiExports(o.AiExports) : null,
     Sources: {
       Queries: "GetQueryStats", Pages: "GetPageStats", QueryPages: `GetQueryPageStats (top ${top} non-brand queries)`,
       Traffic: "GetRankAndTrafficStats (daily, all verticals incl. Chat)", CrawlIssues: "GetCrawlIssues", UrlInfo: "GetUrlInfo", Feeds: "GetFeeds",
-      AiPerformance: "none: Bing offers AI Performance on screen only (no API method)",
+      AiPerformance: o.AiExports?.length ? "Bing Webmaster Tools → AI Performance, downloaded CSVs (no API method)" : "none: Bing offers AI Performance on screen and as downloads only (no API method); pass the downloads to bing-pull",
     },
   };
 }

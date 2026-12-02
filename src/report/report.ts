@@ -113,7 +113,7 @@ export async function current(dataDir: string, watch?: Watchlist) {
         Rows: { Queries: cur.Queries.length, Pages: cur.Pages.length, QueryPages: cur.QueryPages.length, Traffic: cur.Traffic.length, CrawlIssues: cur.CrawlIssues.length },
         Feeds: cur.Feeds, Sources: cur.Sources,
         Note: "Bing figures, never to be added to Google's. Bing dates its stats weekly with no stated window; the ranges are read from its rows.",
-        Reports: bingReports(pulls, watch ?? await watchSettings(), sitemap),
+        Reports: bingReports(pulls, watch ?? await watchSettings(), sitemap, results<GscResult>((await readHistory(dataDir, "searchconsole", 1))[0])?.Pages),
       };
     } else {
       const cur = results<OpportunitiesResult>(latest)!;
@@ -237,7 +237,14 @@ function bingMarkdown(b: { LastRun: string; Range: { Start: string; End: string 
   md += `### Branded split (Bing)\n\n| | Queries | Clicks | Impressions |\n| --- | --- | --- | --- |\n| Branded | ${bs.Branded.Queries} | ${bs.Branded.Clicks} | ${bs.Branded.Impressions} |\n| Everything else | ${bs.NonBranded.Queries} | ${bs.NonBranded.Clicks} | ${bs.NonBranded.Impressions} |\n\n`;
   const ch = R.CrawlHistory;
   md += `### Crawl history (Bing)\n\nSource: ${ch.Source}. ${ch.Current.length} current crawl issues.\n\n` + list(ch.New, (i) => `new: ${i.Url} (${i.Issues}, HTTP ${i.HttpCode})`, "No new crawl issue since the last pull.") + list(ch.Cleared, (i) => `cleared: ${i.Url} (${i.Issues})`, "None cleared.");
-  const ai = R.AiCitations as { Available?: boolean; Note?: string };
-  md += `### AI citations (Bing)\n\n${ai.Available === false ? ai.Note : "See raw/bing.json AiPerformance."}\n\n`;
+  const ai = R.AiCitations;
+  if (!ai.Available) md += `### AI citations (Bing)\n\n${ai.Note}\n\n`;
+  else {
+    md += `### AI citations (Bing, Copilot and AI summaries)\n\n${ai.Note} Source: ${ai.Source}: ${ai.Files.map((f) => `${f.File} (${f.Rows} rows)`).join(", ")}.\n\n`;
+    if (ai.Daily) md += `Daily, ${ai.Daily.Range.Start} to ${ai.Daily.Range.End}: ${ai.Daily.Total} citations over ${ai.Daily.Days} days (${ai.Daily.DaysWithCitations} with any); last 7 days ${ai.Daily.Last7}, the 7 before ${ai.Daily.Previous7}.\n\n`;
+    if (ai.Pages) md += `Cited pages:\n\n` + list(ai.Pages, (p) => `${p.Page}: ${p.Citations}${p.InSitemap === false ? " (not in the sitemap)" : ""}`, "None.");
+    md += ai.Queries ? `Grounding queries:\n\n` + list(ai.Queries, (q) => `${q.Query}: ${q.Citations}${q.Intent ? ` (${q.Intent})` : ""}`, "None.") : `Grounding queries: no download (Bing showed no data).\n\n`;
+    md += `Ranking but never cited:\n\n` + list(ai.RankingNotCited, (p) => `${p.Page}: ${p.Impressions} ${p.Engine} impressions`, "None.");
+  }
   return md;
 }

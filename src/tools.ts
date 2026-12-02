@@ -130,17 +130,20 @@ export function tools(d: Deps = {}) {
       },
     }));
 
-  const BingArgs = z.object({ QueryPageTop: z.number().int().min(0).max(100).optional().describe("Top non-brand queries read with their pages, one call each (default 20).") });
+  const BingArgs = z.object({
+    QueryPageTop: z.number().int().min(0).max(100).optional().describe("Top non-brand queries read with their pages, one call each (default 20)."),
+    AiPerformanceExports: z.array(z.string()).optional().describe("Paths to CSVs downloaded from Bing Webmaster Tools → AI Performance (the overview, and List By → Pages / Grounding Queries). Bing has no API for them."),
+  });
   const Bing = Tool("Bing", "fathym.com as Bing sees it, from Bing Webmaster Tools (read-only)")
     .Vaults({ Snapshots: SnapshotVault() })
     .Handle(z.object({
-      Pull: fn(BingArgs, "Read Bing Webmaster Tools: queries and pages with clicks, impressions and position (weekly rows), pages for the top queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, and the sitemaps Bing read. Keeps the result. Bing's AI Performance (Copilot citations) has no API, so it is not read here."),
+      Pull: fn(BingArgs, "Read Bing Webmaster Tools: queries and pages with clicks, impressions and position (weekly rows), pages for the top queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, and the sitemaps Bing read. Keeps the result. Bing's AI Performance (citations in Copilot and AI summaries) has no API: pass its downloaded CSVs as AiPerformanceExports."),
     }))
     .Execute((ctx) => Promise.resolve({
       Pull: async (args: unknown) => {
-        const { QueryPageTop } = BingArgs.parse(args ?? {});
+        const { QueryPageTop, AiPerformanceExports } = BingArgs.parse(args ?? {});
         const w = await watchlist();
-        const result = await pullBing(d.Bing ?? httpBingFetch(bingApiKey), { Site: env("BING_SITE") ?? "https://fathym.com/", Pages: w.Pages, Brand: w.Brand, QueryPageTop });
+        const result = await pullBing(d.Bing ?? httpBingFetch(bingApiKey), { Site: env("BING_SITE") ?? "https://fathym.com/", Pages: w.Pages, Brand: w.Brand, QueryPageTop, AiExports: AiPerformanceExports });
         await keep(ctx, data(), "bing", result);
         const { bing } = await current(data()) as { bing: unknown };
         return bing;

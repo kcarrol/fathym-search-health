@@ -46,7 +46,11 @@ function bingSection(R: any): string {
 ${table(["Change", "URL", "Issue", "HTTP"], [...ch.New.map((i: any) => ["new", esc(i.Url), esc(i.Issues), esc(i.HttpCode)]), ...ch.Cleared.map((i: any) => ["cleared", esc(i.Url), esc(i.Issues), esc(i.HttpCode)])], `${esc(ch.Current.length)} current crawl issues; none new or cleared since the last pull.`)}
 ${table(["Watch-list page", "HTTP", "Last crawled"], ch.UrlInfo.map((u: any) => [esc(u.Url), esc(u.HttpStatus ?? u.Error ?? "—"), esc(u.LastCrawled ?? "—")]), "")}
 <h3>AI citations <small>${esc(ai.Source ?? "")}</small></h3>
-<p class="m">${ai.Available === false ? esc(ai.Note) : "Read from Bing's AI Performance export."}</p>`;
+${ai.Available === false ? `<p class="m">${esc(ai.Note)}</p>` : `<p class="m">${esc(ai.Note)}</p>
+${ai.Daily ? `<p>${esc(ai.Daily.Range.Start)} to ${esc(ai.Daily.Range.End)}: ${esc(ai.Daily.Total)} citations; last 7 days ${esc(ai.Daily.Last7)}, the 7 before ${esc(ai.Daily.Previous7)}.</p>` : ""}
+${table(["Cited page", "Citations"], (ai.Pages ?? []).map((p: any) => [`${esc(p.Page)}${p.InSitemap === false ? " <small>not in sitemap</small>" : ""}`, esc(p.Citations)]), "No cited pages in the download.")}
+${table(["Grounding query", "Intent", "Citations"], (ai.Queries ?? []).map((q: any) => [esc(q.Query), esc(q.Intent ?? ""), esc(q.Citations)]), "No grounding queries download (Bing showed no data).")}
+${table(["Ranks but never cited", "Impressions", "Engine"], ai.RankingNotCited.map((p: any) => [esc(p.Page), esc(p.Impressions), esc(p.Engine)]), "")}`}`;
 }
 
 function page(r: any): string {

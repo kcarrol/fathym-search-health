@@ -139,3 +139,35 @@ Deno.test("bing: a kept pull reaches report-current, the export and the Web page
     saved === undefined ? Deno.env.delete("SEARCH_HEALTH_DATA") : Deno.env.set("SEARCH_HEALTH_DATA", saved);
   }
 });
+
+const csv = (name: string) => new URL(`./fixtures/bing/${name}`, import.meta.url).pathname;
+
+Deno.test("bing ai: Bing's quoted CSV with a BOM, and its US dates", async () => {
+  const { parseCsv, usDay } = await import("../src/bing/ai.ts");
+  assertEquals(parseCsv('﻿"Page","Citations"\r\n"https://x.test/a, b","4"\r\n'), [{ Page: "https://x.test/a, b", Citations: "4" }]);
+  assertEquals(usDay("10/7/2026 12:00:00 AM"), "2026-10-07");
+});
+
+Deno.test("bing ai: the three downloads are told apart by header; an unknown one is refused", async () => {
+  const { readAiExports } = await import("../src/bing/ai.ts");
+  const ai = await readAiExports([csv("ai-overview.csv"), csv("ai-pages.csv"), csv("ai-queries.csv")]);
+  assertEquals(ai.Daily?.map((d) => d.Citations), [8, 0, 45]);
+  assertEquals(ai.Daily?.[2].Date, "2026-11-28");
+  assertEquals(ai.Pages?.[0], { Page: "https://www.fathym.com/blog/context-engineering", Citations: 40 });
+  assertEquals(ai.Queries?.[0].CitationShare, 12.5);
+  assertEquals(ai.Files.map((f) => f.Kind), ["Daily", "Pages", "Queries"]);
+  await assertRejects(() => readAiExports([csv("not-ai.csv")]), Error, "not a known AI Performance export");
+});
+
+Deno.test("bing ai: citations report the trend, mark old URLs, and list pages that rank but are never cited", async () => {
+  const { get } = recorded();
+  const r = await pullBing(get, { Site: "https://fathym.com/", Pages: W.Pages, Brand: W.Brand, AiExports: [csv("ai-overview.csv"), csv("ai-pages.csv")] });
+  assertStringIncludes(r.Sources.AiPerformance, "downloaded CSVs");
+  const R = bingReports([r], W, ["https://www.fathym.com/blog/context-engineering", "https://www.fathym.com/fai", "https://www.fathym.com/openx"], [{ Page: "https://www.fathym.com/openx", Impressions: 500 }]);
+  const ai = R.AiCitations;
+  assert(ai.Available);
+  assertEquals(ai.Daily, { Range: { Start: "2026-11-26", End: "2026-11-28" }, Total: 53, Last7: 53, Previous7: 0, DaysWithCitations: 2, Days: 3 });
+  assertEquals(ai.Pages?.map((p) => p.InSitemap), [true, false]);
+  assertEquals(ai.Queries, null);
+  assertEquals(ai.RankingNotCited.map((p) => `${p.Engine} ${p.Page}`), ["Google https://www.fathym.com/openx", "Bing https://fathym.com/fai"]);
+});

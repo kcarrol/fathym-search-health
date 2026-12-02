@@ -22,7 +22,7 @@ banner.
 | `site-check` | `POST /site/check` | robots.txt, sitemap, every sitemap page, soft-200 probes, internal links | free |
 | `keywords-pull` | `POST /keywords/pull` | DataForSEO: what we rank for, suggestions around each seed, volume, SERP with AI Overview. `{"DryRun": true}` shows the estimate only | about $0.42 a run with the default watch list. Takes about 3.5 minutes, so it **starts and answers at once**; `report-current` shows it running, then its result. A second start is refused. `{"Wait": true}` answers when done |
 | `searchconsole-pull` | `POST /searchconsole/pull` | Search Console: queries, pages and the two together, this period and the one before; URL Inspection over a rotating sitemap batch; sitemaps. `report-current` derives striking distance, falling, low CTR for the position, cannibalisation, the branded split and indexing history. Starts and answers at once, like `keywords-pull` | free (no price stated by Google) |
-| `bing-pull` | `POST /bing/pull` | Bing Webmaster Tools: queries and pages (weekly rows), pages for the top 20 non-brand queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, sitemaps. `report-current` gives the same reports as Search Console, named Bing, plus crawl history. Bing's AI Performance (Copilot citations) has no API, so it isn't read | free |
+| `bing-pull` | `POST /bing/pull` | Bing Webmaster Tools: queries and pages (weekly rows), pages for the top 20 non-brand queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, sitemaps. `report-current` gives the same reports as Search Console, named Bing, plus crawl history. Bing's AI Performance (Copilot citations) has no API: pass its downloaded CSVs as `AiPerformanceExports` | free |
 | `opportunities-scan` | `POST /opportunities/scan` | issues changed since the last scan in dev-space, web-runtime and fathym-research, with the watch-list terms each mentions | free |
 | `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before | free |
 | `report-history` | `POST /report/history` | past runs of one kind | free |
@@ -90,8 +90,12 @@ belongs to one Bing user and works for every site they have verified.
 4. If the site in Bing is not `https://fathym.com/`, set `BING_SITE` to the one listed.
 5. Run `bing-pull`.
 
-Deleting the key in Bing and generating a new one stops the old one working. **AI Performance** (citations in
-Copilot and Bing's AI summaries) is on screen only: Bing documents no API for it.
+Deleting the key in Bing and generating a new one stops the old one working.
+
+**AI Performance** (citations in Copilot and Bing's AI summaries) has no API, but it downloads. In Bing Webmaster
+Tools → AI Performance, download the overview chart, and under **List By** the **Pages** and (when Bing has data)
+**Grounding Queries** lists. Then run `bing-pull` with `{"AiPerformanceExports": ["<path>", …]}`; the files are
+told apart by their columns.
 
 ## Tests
 
