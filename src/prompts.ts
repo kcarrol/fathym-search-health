@@ -1,6 +1,7 @@
 /** The workbench's MCP prompts: how any AI reads its answers the same way. */
 import type { WorkbenchPrompt } from "@fathym/fai/workbenches";
 
+/** `weekly-site-review` (health, write next, Search Console, Bing and its AI citations) and `opportunity-review`. */
 export const prompts: Record<string, WorkbenchPrompt> = {
   "weekly-site-review": {
     Title: "Weekly site review",

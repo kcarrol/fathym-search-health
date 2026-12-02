@@ -40,6 +40,7 @@ export function usDay(value: string): string | null {
 
 const num = (v: string | undefined) => (v === undefined || v === "" ? null : Number(v.replace(/[%,]/g, "")));
 
+/** What the AI Performance downloads held; a kind not downloaded is null. */
 export interface AiPerformance {
   Daily: { Date: string; Citations: number; CitedPages: number }[] | null;
   Pages: { Page: string; Citations: number }[] | null;

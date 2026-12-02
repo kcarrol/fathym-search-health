@@ -116,7 +116,7 @@ capability, so it suits this workbench, and the phase content-operations routed 
 team-workbenches `track-6-analytics-funnel` was never written, with no sign it will be soon. This
 overrides D-6.2's "the probe takes over neither ... Search Console" (a new ledger entry at closure). If it
 works, lifting it into a shared place later is a small move, and where a capability like this should live
-is a question for 6.4.
+is a question for @mcgear when he is invited to review (6.5; D-6.14).
 
 What Google's docs state (read 2026-11-20):
 - **Search Analytics:** `POST https://www.googleapis.com/webmasters/v3/sites/{siteUrl}/searchAnalytics/query`,
@@ -148,9 +148,9 @@ Data API, #50). If this workbench needs it, it reads it from there (Consumes, #1
 schedules a workbench or runs it after an event, and the analytics workbench has no triggers either: it
 snapshots when called (#47). The one event-shaped thing is a custom webhook mode (#5), which runs when
 something calls it. Scheduling and triggers would serve many workbenches, so it goes to @mcgear as a
-question in 6.4, not built here.
+question when he is invited to review (6.5; D-6.14), not built here.
 
-**In 6.3, an OpenX API Source is tried once** (#14 polling `POST /site/check`), as a feature exploration:
+**When hosted (6.5), an OpenX API Source is tried once** (#14 polling `POST /site/check`), as a feature exploration:
 it is the platform's only way to run something on an interval. The result goes in the log either way:
 used, or tried and dropped with what stopped it.
 
@@ -234,7 +234,7 @@ consent: a Desktop client in a Google Cloud project he creates, consented once w
 Its token lasts: the consent screen is **Internal** where the project belongs to a Google Cloud
 organisation (publishing status "is not applicable to Internal"), otherwise **External, In production**
 (Google states the 7-day expiry only for External in "Testing"). Hosting carries that token as a secret
-(6.4).
+(6.5).
 
 **Changed after the first real pull (6.3.3, 2026-11-24).** The blog moved to flat URLs on 2026-10-29; the
 dated URLs answer 301 and are not in the sitemap. On the first pull the top "falling" page and most
@@ -342,7 +342,7 @@ the watch list, which a person edits (Kilian, 2026-12-02: "genetic engineering",
 Kilian's own workspace first. If it becomes a fixed part of dev-space operations, it moves to a team
 workspace, and the repo is likely remade in a Fathym GitHub organisation then (Kilian, 2026-11-20).
 
-## Risks found in the read (for hosting, 6.4)
+## Risks found in the read (for hosting, 6.5)
 
 - **The build may need a landing zone.** On both `integration` and round-10 docs, nothing builds until **Where images are kept** is saved
   in **Development**, which needs a connected cloud and a private landing zone (#9, #23). If Kilian's personal
@@ -356,6 +356,9 @@ workspace, and the repo is likely remade in a Fathym GitHub organisation then (K
   read access to them, held as an Environment value when hosted. A fine-grained, read-only token.
 - **The DataForSEO balance.** About $0.008 after 6.2's proof pulls; the full pull (about $0.42) waits on the $50
   minimum top-up (D-6.7). Check the balance (free `GET /v3/appendix/user_data`) before it.
+- **Bing, hosted.** The key is read from `BING_WEBMASTER_API_KEY`, so it is one more Environment value. The AI
+  Performance downloads are files on Kilian's laptop: hosted, `bing-pull` has nowhere to read them from until they
+  have a home (hosted storage or an upload), so AI citations stay a local answer until then (D-6.15).
 
 ## Not this
 

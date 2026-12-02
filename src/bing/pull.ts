@@ -51,6 +51,7 @@ function stats(d: unknown): BingStat[] {
   });
 }
 
+/** What one Bing pull reads, for which site. */
 export interface BingOptions {
   /** The site as verified in Bing, e.g. `https://fathym.com/`. */
   Site: string;
@@ -66,6 +67,7 @@ export interface BingOptions {
   AiExports?: string[];
 }
 
+/** One Bing pull as kept in the vault: Bing's rows with their dates, and the method each came from. */
 export interface BingResult {
   Site: string;
   PulledAt: string;
@@ -96,6 +98,14 @@ export function periods(rows: { Date: string }[], days = 28) {
   return { Range: { Start: start, End: end }, PreviousRange: { Start: addDays(start, -days), End: addDays(start, -1) } };
 }
 
+/**
+ * Pulls fathym.com from Bing Webmaster Tools. Five calls run together; then one GetQueryPageStats per top
+ * non-brand query, and one GetUrlInfo per watch-list page (a page that fails keeps its error, the pull goes on).
+ *
+ * @param get - the transport; {@link httpBingFetch} with the key, or a stub in tests
+ * @returns the pull, with `Range` and `PreviousRange` read from the newest row date
+ * @throws {Error} when one of the five site-wide calls fails (e.g. "answered 400: … InvalidApiKey")
+ */
 export async function pullBing(get: BingFetch, o: BingOptions): Promise<BingResult> {
   const siteUrl = o.Site;
   const PulledAt = new Date().toISOString();

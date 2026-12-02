@@ -59,6 +59,12 @@ async function keep(ctx: unknown, path: string, kind: Kind, results: unknown): P
 const fn = <I extends z.ZodType>(input: I, describe: string) =>
   z.function({ input: [input], output: z.promise(z.unknown()) }).describe(describe);
 
+/**
+ * The workbench's tools. `keywords-pull` and `searchconsole-pull` start and answer at once (`jobs.ts`); the
+ * others answer when done.
+ *
+ * @param d - stand-ins for the outside world, for tests; the real ones when omitted
+ */
 export function tools(d: Deps = {}) {
   const data = d.DataDir ?? dataDir;
   const site = d.Site ?? SITE;

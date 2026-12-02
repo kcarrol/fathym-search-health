@@ -15,6 +15,7 @@ export function estimateCost(w: Watchlist): number {
     w.SerpTop * PRICES.SerpLive * PRICES.AiOverviewFactor;
 }
 
+/** A keyword idea we might write for, with where fathym.com ranks for it and, for the top ones, the results page. */
 export interface Candidate {
   Keyword: string;
   Seed: string;
@@ -47,6 +48,13 @@ export interface KeywordsResult {
   Settings: Pick<Watchlist, "Seeds" | "Exclude" | "RankedLimit" | "IdeasPerSeed" | "AdsVolume" | "Candidates" | "SerpTop">;
 }
 
+/**
+ * One full keyword pull (paid): the balance, what fathym.com ranks for, suggestions per seed (Exclude terms dropped,
+ * spellings that differ only by a hyphen or space merged), Google Ads volume, and the results page for the top
+ * `SerpTop` candidates. Runs in the background from the tool (`jobs.ts`).
+ *
+ * @throws {Error} before any paid call when there are no Seeds or the estimate is above `MaxEstimatedCost`
+ */
 export async function pullKeywords(w: Watchlist, api: DataForSeo): Promise<KeywordsResult> {
   if (w.Seeds.length === 0) throw new Error("The watch list has no Seeds: add some to watchlist.json first.");
   const est = estimateCost(w);

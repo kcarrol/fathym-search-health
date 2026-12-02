@@ -92,6 +92,7 @@ ${opp.LastRun ? `<p>${esc(opp.Issues)} issues changed since ${esc(opp.Since)}; t
 </body></html>`;
 }
 
+/** `GET /` is the page, `GET /report.json` the same data; anything else 404, any other method 405. */
 export async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url);
   if (req.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
