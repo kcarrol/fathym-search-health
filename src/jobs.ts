@@ -62,8 +62,8 @@ export async function background<T>(dataDir: string, kind: Kind, run: () => Prom
   const key = `${dataDir}\0${kind}`;
   const refuse = (since: string) =>
     new Error(`A ${kind} pull has been running since ${since}; it was not started again and nothing was charged. Its result will appear in report-current when it lands.`);
-  // Claimed before the first await, so two calls arriving together can't both pass.
-  if (inFlight.has(key)) throw refuse("just now");
+  // Checked and claimed before any await, so two calls arriving together can't both pass.
+  if (inFlight.has(key)) throw refuse((await runState(dataDir, kind)).Running?.StartedAt ?? "a moment ago");
   inFlight.add(key);
   const { Running } = await runState(dataDir, kind);
   if (Running) {
