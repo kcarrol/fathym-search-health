@@ -91,6 +91,7 @@ export async function current(dataDir: string, watch?: Watchlist) {
       const cur = results<KeywordsResult>(latest)!;
       out.keywords = {
         LastRun, PreviousRun, Cost: cur.Cost, Balance: cur.Balance, Settings: cur.Settings ?? null, Sources: cur.Sources,
+        BalanceNote: `Balance.Before is DataForSEO's balance when this pull started (${LastRun}), not now: the account may have been topped up or spent since. Don't infer today's balance from it.`,
         Note: cur.Settings ? undefined : "This pull predates the workbench recording its settings and reading SERP domains through Google's redirect (6.2.8): its limits are unknown and its SERP domains read google.com. The next pull records both.",
         WriteNext: cur.Candidates.filter((c) => c.FathymRank === null || c.FathymRank > 10).slice(0, 25),
         Ranked: cur.Ranked.slice(0, 25), Changes: diffKeywords(cur, results(previous)),

@@ -85,7 +85,7 @@ export function tools(d: Deps = {}) {
   const Keywords = Tool("Keywords", "What fathym.com ranks for and what to write next, from DataForSEO (paid)")
     .Vaults({ Snapshots: SnapshotVault() })
     .Handle(z.object({
-      Pull: fn(PullArgs, "Pull keyword data from DataForSEO for the watch list: what fathym.com ranks for, ideas around each seed with search volume, and the Google results page (with AI Overview) for the top candidates. PAID, about $0.42 a run; it stops before calling anything if the estimate is above the watch list's MaxEstimatedCost. Use DryRun to see the estimate. It takes about 3.5 minutes, so it STARTS and answers at once: do not call it again (a second start is refused); call report-current to see it running and then its result."),
+      Pull: fn(PullArgs, "Pull keyword data from DataForSEO for the watch list: what fathym.com ranks for, ideas around each seed with search volume, and the Google results page (with AI Overview) for the top candidates. PAID, about $0.42 a run; it stops before calling anything if the estimate is above the watch list's MaxEstimatedCost. Use DryRun to see the estimate (it checks the watch list's cap, not the account balance; if credit runs out DataForSEO refuses and report-current shows it). It takes about 3.5 minutes, so it STARTS and answers at once: do not call it again (a second start is refused); call report-current to see it running and then its result."),
     }))
     .Execute((ctx) => Promise.resolve({
       Pull: async (args: unknown) => {

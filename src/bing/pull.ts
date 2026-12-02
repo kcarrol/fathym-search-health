@@ -125,7 +125,8 @@ export async function pullBing(get: BingFetch, o: BingOptions): Promise<BingResu
     const url = new URL(path, origin).toString();
     try {
       const d = (await get("GetUrlInfo", { siteUrl, url })) as Record<string, unknown> | undefined;
-      return { Url: url, HttpStatus: d?.HttpStatus as number | undefined, LastCrawled: iso(d?.LastCrawledDate), Discovered: iso(d?.DiscoveryDate), IsPage: d?.IsPage as boolean | undefined };
+      // Bing answers HttpStatus 0 for pages it has crawled (seen 2026-12-02): read as not given.
+      return { Url: url, HttpStatus: (d?.HttpStatus as number | undefined) || undefined, LastCrawled: iso(d?.LastCrawledDate), Discovered: iso(d?.DiscoveryDate), IsPage: d?.IsPage as boolean | undefined };
     } catch (e) {
       return { Url: url, Error: e instanceof Error ? e.message : String(e) };
     }

@@ -44,7 +44,7 @@ function bingSection(R: any): string {
   return `${gscReports(R)}
 <h3>Crawl history <small>${esc(ch.Source)}</small></h3>
 ${table(["Change", "URL", "Issue", "HTTP"], [...ch.New.map((i: any) => ["new", esc(i.Url), esc(i.Issues), esc(i.HttpCode)]), ...ch.Cleared.map((i: any) => ["cleared", esc(i.Url), esc(i.Issues), esc(i.HttpCode)])], `${esc(ch.Current.length)} current crawl issues; none new or cleared since the last pull.`)}
-${table(["Watch-list page", "HTTP", "Last crawled"], ch.UrlInfo.map((u: any) => [esc(u.Url), esc(u.HttpStatus ?? u.Error ?? "—"), esc(u.LastCrawled ?? "—")]), "")}
+${table(["Watch-list page", "HTTP", "Last crawled"], ch.UrlInfo.map((u: any) => [esc(u.Url), esc(u.Error ?? (u.HttpStatus ? u.HttpStatus : "not given")), esc(u.LastCrawled ?? "—")]), "")}
 <h3>AI citations <small>${esc(ai.Source ?? "")}</small></h3>
 ${ai.Available === false ? `<p class="m">${esc(ai.Note)}</p>` : `<p class="m">${esc(ai.Note)}</p>
 ${ai.Daily ? `<p>${esc(ai.Daily.Range.Start)} to ${esc(ai.Daily.Range.End)}: ${esc(ai.Daily.Total)} citations; last 7 days ${esc(ai.Daily.Last7)}, the 7 before ${esc(ai.Daily.Previous7)}.</p>` : ""}
