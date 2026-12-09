@@ -5,8 +5,8 @@ for search engines and AI crawlers, what should we write next, and what changed 
 
 One row per feature. **Could it serve the problem?** is a read of the docs and source, not a result: no
 feature here has been tried yet. **Status** (used / tried and dropped / never reached) is filled in 6.2
-(local), 6.3 and 6.4 (Search Console and Bing) and 6.5 (hosted). Phase numbers inside older rows are as they
-were when the row was written: hosting was 6.3, then 6.4, and is now 6.5 (D-6.10, D-6.13).
+(local), 6.3 and 6.4 (Search Console and Bing), 6.5 (used weekly) and 6.6 (hosted). Phase numbers inside older rows are as they
+were when the row was written: hosting was 6.3, then 6.4, then 6.5, and is now 6.6 (D-6.10, D-6.13, D-6.16).
 
 ## What was read (2026-11-20)
 
