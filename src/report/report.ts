@@ -13,6 +13,7 @@ import type { BingResult } from "../bing/pull.ts";
 import { bingReports } from "../bing/reports.ts";
 import { readWatchlist, type Watchlist, WatchlistSchema } from "../watchlist.ts";
 import { runState } from "../jobs.ts";
+import { type KeptReview, openProposals, reviewMarkdown } from "../review.ts";
 
 const key = (i: Issue) => `${i.Kind} ${i.Url}`;
 
@@ -116,6 +117,13 @@ export async function current(dataDir: string, watch?: Watchlist) {
         Note: "Bing figures, never to be added to Google's. Bing dates its stats weekly with no stated window; the ranges are read from its rows.",
         Reports: bingReports(pulls, watch ?? await watchSettings(), sitemap, results<GscResult>((await readHistory(dataDir, "searchconsole", 1))[0])?.Pages),
       };
+    } else if (kind === "review") {
+      const cur = results<KeptReview>(latest)!;
+      const open = openProposals((await readHistory(dataDir, "review", 50)).map((s) => results<KeptReview>(s)!));
+      out.review = {
+        LastRun, PreviousRun, Prompt: cur.Prompt, Proposals: cur.Proposals, OpenProposals: open,
+        Note: "Start the review with these: for each open proposal say happened / not-yet / cant-tell, with the evidence; never happened without it. End by calling review-keep.",
+      };
     } else {
       const cur = results<OpportunitiesResult>(latest)!;
       out.opportunities = { LastRun, Since: cur.Since, Issues: cur.Issues.length, Mentioning: cur.Issues.filter((i) => i.Mentions.length).slice(0, 30) };
@@ -136,7 +144,7 @@ export async function history(dataDir: string, kind: Kind, limit = 10) {
  * @returns the paths written, relative to `devSpace`
  */
 export async function exportToDevSpace(dataDir: string, devSpace: string) {
-  // Each folder is dated by its own pull, so re-exporting an old pull never files it under today.
+  // Each folder is dated by the newest pull (or review) in it, so re-exporting an old pull never files it under today.
   const dated = (sn: Snapshot) => new Date(sn.Timestamp).toISOString().slice(0, 10);
   const report = await current(dataDir);
   const written: string[] = [];
@@ -156,12 +164,17 @@ export async function exportToDevSpace(dataDir: string, devSpace: string) {
   const [opp] = await readHistory(dataDir, "opportunities", 1);
   const [gsc] = await readHistory(dataDir, "searchconsole", 1);
   const [bing] = await readHistory(dataDir, "bing", 1);
-  if (site || opp || gsc || bing) {
-    const dir = `research/fathym-marketing/site-health/${dated([site, gsc, bing, opp].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!)}`;
+  const [rev] = await readHistory(dataDir, "review", 1);
+  if (site || opp || gsc || bing || rev) {
+    const dir = `research/fathym-marketing/site-health/${dated([site, gsc, bing, opp, rev].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!)}`;
     if (site) await write(`${dir}/raw/site-check.json`, JSON.stringify(site.Results, null, 2));
     if (opp) await write(`${dir}/raw/opportunities.json`, JSON.stringify(opp.Results, null, 2));
     if (gsc) await write(`${dir}/raw/search-console.json`, JSON.stringify(gsc.Results, null, 2));
     if (bing) await write(`${dir}/raw/bing.json`, JSON.stringify(bing.Results, null, 2));
+    if (rev) {
+      await write(`${dir}/raw/review.json`, JSON.stringify(rev.Results, null, 2));
+      await write(`${dir}/review.md`, reviewMarkdown(results<KeptReview>(rev)!));
+    }
     await write(`${dir}/README.md`, siteMarkdown(report));
   }
   return { Written: written, Note: "Written, not committed. Review and commit to dev-space integration." };
@@ -183,6 +196,8 @@ function siteMarkdown(r: Record<string, unknown>): string {
   const s = r.site as { LastRun: string; PagesFetched: number; IssueCounts: Record<string, number>; Issues: Issue[] } | undefined;
   const o = r.opportunities as { LastRun: string; Since: string; Mentioning: { Repo: string; Number: number; Title: string; Mentions: string[] }[] } | undefined;
   let md = "# Search health: site check\n\n";
+  const rv = r.review as { LastRun: string | null; Prompt?: string } | undefined;
+  if (rv?.LastRun) md += `The review kept with this export (${rv.Prompt}, ${rv.LastRun}): [review.md](review.md).\n\n`;
   if (s?.LastRun) {
     md += `Checked ${s.LastRun}: ${s.PagesFetched} sitemap pages fetched. Raw result in \`raw/site-check.json\`.\n\n`;
     md += `| Issue | Count |\n| --- | --- |\n${Object.entries(s.IssueCounts).map(([k, v]) => `| ${k} | ${v} |`).join("\n") || "| none | 0 |"}\n\n`;

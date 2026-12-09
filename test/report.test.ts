@@ -65,3 +65,18 @@ Deno.test("current and export: Search Console pulls carry the six reports, and t
   const md = await Deno.readTextFile(join(dev, e.Written.find((p) => p.endsWith("README.md"))!));
   assert(md.includes("### Striking distance") && md.includes("fathym workbench") && md.includes("PASS → NEUTRAL"));
 });
+
+Deno.test("export: a kept review goes beside the data as review.md and raw/review.json, linked from the README", async () => {
+  const data = await Deno.makeTempDir();
+  const dev = await Deno.makeTempDir();
+  await Deno.mkdir(join(data, "snapshots"));
+  const put = (ms: number, Kind: string, Results: unknown) => Deno.writeTextFile(join(data, "snapshots", `${stamp(ms)}-${Kind}.json`), JSON.stringify({ Timestamp: ms, Kind, Results }));
+  const day = Date.UTC(2026, 11, 9);
+  await put(day, "site", site([], ["/1"]));
+  await put(day + 60_000, "review", { Prompt: "weekly-site-review", Answer: "All clean.", At: new Date(day + 60_000).toISOString(), Proposals: [{ Id: "r-1", Kind: "write", Proposal: "write about x", Source: "s" }], FollowUps: [] });
+  const e = await exportToDevSpace(data, dev);
+  const dir = "research/fathym-marketing/site-health/2026-12-09";
+  assert(e.Written.includes(`${dir}/review.md`) && e.Written.includes(`${dir}/raw/review.json`), e.Written.join(", "));
+  assert((await Deno.readTextFile(join(dev, dir, "review.md"))).includes("| r-1 | write | write about x |"));
+  assert((await Deno.readTextFile(join(dev, dir, "README.md"))).includes("[review.md](review.md)"));
+});

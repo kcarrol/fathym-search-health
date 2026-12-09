@@ -24,19 +24,20 @@ banner.
 | `searchconsole-pull` | `POST /searchconsole/pull` | Search Console: queries, pages and the two together, this period and the one before; URL Inspection over a rotating sitemap batch; sitemaps. `report-current` derives striking distance, falling, low CTR for the position, cannibalisation, the branded split and indexing history. Starts and answers at once, like `keywords-pull` | free (no price stated by Google) |
 | `bing-pull` | `POST /bing/pull` | Bing Webmaster Tools: queries and pages (weekly rows), pages for the top 20 non-brand queries, daily traffic across Bing's verticals including Chat, crawl issues, the watch-list pages' crawl info, sitemaps. `report-current` gives the same reports as Search Console, named Bing, plus crawl history. Bing's AI Performance (Copilot citations) has no API: pass its downloaded CSVs as `AiPerformanceExports` | free |
 | `opportunities-scan` | `POST /opportunities/scan` | issues changed since the last scan in dev-space, web-runtime and fathym-research, with the watch-list terms each mentions | free |
-| `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before | free |
+| `review-keep` | `POST /review/keep` | keeps a review at its end: the answer, each proposal (kind, what, the figure and range behind it, intent) and follow-ups on earlier proposals (happened / not-yet / cant-tell / dropped; happened and dropped need evidence). Ids are assigned here. Both prompts call it | free |
+| `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before; `review.OpenProposals` lists every earlier proposal not yet happened or dropped, which each review starts from | free |
 | `report-history` | `POST /report/history` | past runs of one kind | free |
-| `report-export` | `POST /report/export` | writes the latest results into dev-space (`research/fathym-marketing/demand/` and `site-health/`) for a person to commit | free |
+| `report-export` | `POST /report/export` | writes the latest results into dev-space (`research/fathym-marketing/demand/` and `site-health/`, with the latest review as `site-health/<date>/review.md`) for a person to commit | free |
 
 API bodies are the method's fields directly, e.g. `{"DryRun": true}`, not wrapped.
 
-Prompts: `weekly-site-review`, `opportunity-review`.
+Prompts: `weekly-site-review`, `opportunity-review`. Both start with "last time" (the open proposals from earlier reviews, with evidence) and end by keeping the review.
 
 ## What it reads and where it keeps things
 
 | Env | Default | What |
 | --- | --- | --- |
-| `SEARCH_HEALTH_DATA` | `~/.search-health` | the fai vault: one snapshot per run, `snapshots/{time}-{kind}.json` |
+| `SEARCH_HEALTH_DATA` | `~/.search-health` | the fai vault: one snapshot per run, `snapshots/{time}-{kind}.json`, and one per kept review (`…-review.json`) |
 | `SEARCH_HEALTH_WATCHLIST` | `./watchlist.json` | seeds, scan terms, pages and pull limits. A person edits it; no tool writes it |
 | `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD`, or `DATAFORSEO_ENV_FILE` | `~/.config/dataforseo/env` | DataForSEO credentials. ⚠️ On Windows, Notepad saves `env` as `env.txt`, which isn't read: choose "All files" when saving, or rename it. The error names the `.txt` file when it finds one |
 | `GSC_CREDENTIALS` | `~/.config/search-health/gsc.json` | Search Console credential (below) |

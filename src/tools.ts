@@ -1,6 +1,6 @@
 /**
- * The workbench's six tools. MCP names come out as `site-check`, `keywords-pull`, `searchconsole-pull`, `bing-pull`,
- * `opportunities-scan` and `report-current` / `report-history` / `report-export`; API mode serves the same
+ * The workbench's tools. MCP names come out as `site-check`, `keywords-pull`, `searchconsole-pull`, `bing-pull`,
+ * `opportunities-scan`, `review-keep` and `report-current` / `report-history` / `report-export`; API mode serves the same
  * methods as `POST /{tool}/{method}`. Inputs are validated here, because fAI passes API and in-process
  * calls through as given. Every run is kept as a snapshot in the vault.
  */
@@ -19,6 +19,7 @@ import { httpGitHub, scanOpportunities } from "./opportunities/scan.ts";
 import { current, exportToDevSpace, history } from "./report/report.ts";
 import { background } from "./jobs.ts";
 import { type BingFetch, httpBingFetch, pullBing } from "./bing/pull.ts";
+import { type KeptReview, openProposals, ReviewInput, withIds } from "./review.ts";
 
 /** What the tools reach the outside world through; tests swap these. */
 export interface Deps {
@@ -174,6 +175,24 @@ export function tools(d: Deps = {}) {
       },
     }));
 
+  const Review = Tool("Review", "Keeps each review, so the next one can say what happened to what it proposed")
+    .Vaults({ Snapshots: SnapshotVault() })
+    .Handle(z.object({
+      Keep: fn(ReviewInput, "Keep this review at its end: the answer as written, each proposal it made (kind, what, the figure with its call and date range, search intent) and the follow-ups on report-current's review.OpenProposals (happened / not-yet / cant-tell / dropped, with evidence; happened and dropped need it). Ids are assigned here. Free; writes only to the vault."),
+    }))
+    .Execute((ctx) => Promise.resolve({
+      Keep: async (args: unknown) => {
+        const input = ReviewInput.parse(args ?? {});
+        const before = openProposals((await readHistory(data(), "review", 50)).map((s) => s.Results as unknown as KeptReview));
+        const unknown = input.FollowUps.map((f) => f.Of).filter((id) => !before.some((o) => o.Id === id));
+        if (unknown.length) throw new Error(`No open proposal with Id ${unknown.join(", ")}; follow up only Ids from report-current's review.OpenProposals. Nothing was kept.`);
+        const at = Date.now();
+        const review = withIds(input, at);
+        await keep(ctx, data(), "review", review);
+        return { Kept: review.At, Ids: review.Proposals.map((p) => p.Id), OpenProposals: openProposals((await readHistory(data(), "review", 50)).map((s) => s.Results as unknown as KeptReview)).length };
+      },
+    }));
+
   const HistoryArgs = z.object({ Kind: z.enum(KINDS), Limit: z.number().int().min(1).max(100).optional() });
   const Report = Tool("Report", "The current answer, its history, and an export into dev-space")
     .Handle(z.object({
@@ -190,5 +209,5 @@ export function tools(d: Deps = {}) {
       Export: () => exportToDevSpace(data(), devSpaceDir()),
     }));
 
-  return { Site, Keywords, SearchConsole, Bing, Opportunities, Report };
+  return { Site, Keywords, SearchConsole, Bing, Opportunities, Review, Report };
 }

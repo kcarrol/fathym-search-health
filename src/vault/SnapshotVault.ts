@@ -7,7 +7,7 @@ import { z } from "zod";
 import { join } from "@std/path";
 import { GitStorageStrategy, Vault } from "@fathym/fai/vaults";
 
-export const KINDS = ["site", "keywords", "searchconsole", "bing", "opportunities"] as const;
+export const KINDS = ["site", "keywords", "searchconsole", "bing", "opportunities", "review"] as const;
 export type Kind = typeof KINDS[number];
 
 export const SnapshotSchema = z.object({

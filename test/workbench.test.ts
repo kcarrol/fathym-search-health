@@ -15,7 +15,7 @@ initWorkbenchTelemetry(); // keeps fAI's debug logging out of the test output
 
 const FAI = "jsr:@fathym/fai@0.0.1009";
 const ROOT = fromFileUrl(new URL("..", import.meta.url));
-const TOOLS = ["bing-pull", "keywords-pull", "opportunities-scan", "report-current", "report-export", "report-history", "searchconsole-pull", "site-check"];
+const TOOLS = ["bing-pull", "keywords-pull", "opportunities-scan", "report-current", "report-export", "report-history", "review-keep", "searchconsole-pull", "site-check"];
 
 /** A site whose one page loses its canonical between two checks. */
 function changingSite() {
@@ -53,8 +53,33 @@ Deno.test("tools: two site checks are kept in the vault, and the second reports 
   }
 });
 
+Deno.test("tools: a kept review's open proposals carry to the next; a follow-up closes one; an unknown Id is refused", async () => {
+  const data = await Deno.makeTempDir({ prefix: "search-health-" });
+  const bench = await WorkbenchRunner(Workbench("t", "t").Tools(tools({ DataDir: () => data }))).Open();
+  try {
+    const src = "searchconsole 2026-11-08..2026-12-05: 340 impressions at 9.2";
+    const a = await bench.Tools.Review.Keep({ Prompt: "weekly-site-review", Answer: "first", Proposals: [{ Kind: "write", Proposal: "write about mcp servers", Source: src }, { Kind: "fix", Proposal: "fix the docs links", Source: src }] }) as { Ids: string[] };
+    assertEquals(a.Ids.length, 2);
+    const b = await bench.Tools.Review.Keep({ Prompt: "weekly-site-review", Answer: "second", FollowUps: [{ Of: a.Ids[1], State: "happened", Evidence: "site check: the links are gone" }] }) as { OpenProposals: number };
+    assertEquals(b.OpenProposals, 1);
+    const cur = await bench.Tools.Report.Current({}) as { review: { Prompt: string; OpenProposals: { Id: string }[] } };
+    assertEquals(cur.review.OpenProposals.map((o) => o.Id), [a.Ids[0]]);
+    let refused = "";
+    try {
+      await bench.Tools.Review.Keep({ Prompt: "other", Answer: "x", FollowUps: [{ Of: "nope-1", State: "not-yet" }] });
+    } catch (e) {
+      refused = e instanceof Error ? e.message : String(e);
+    }
+    assertStringIncludes(refused, "nope-1");
+    const files = [...Deno.readDirSync(join(data, "snapshots"))].map((e) => e.name);
+    assertEquals(files.filter((f) => f.endsWith("-review.json")).length, 2);
+  } finally {
+    await bench.Close();
+  }
+});
+
 Deno.test({
-  name: "mcp: fai run serves the eight tools and two prompts over stdio",
+  name: "mcp: fai run serves the nine tools and two prompts over stdio",
   sanitizeOps: false, // the MCP SDK's stdio transport leaves a timer behind
   sanitizeResources: false,
 }, async () => {
