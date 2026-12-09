@@ -312,6 +312,42 @@ the watch list, which a person edits (Kilian, 2026-12-02: "genetic engineering",
 **Not yet.** IndexNow and URL submission, or any write to Bing (the workbench only reads, D-6.4). Bing's
 "REST APIs", which the retirement note points to without a reference.
 
+## Kept reviews (6.5, Kilian, 2026-12-09)
+
+The vault kept every pull but no review: what a review proposed lived only in the chat, and was gone after a
+restart, a summarised chat, or someone else opening the terminal (D-6.16). Now each review is kept too, so the
+next one can ask "last time I proposed X; did it happen?".
+
+**What a kept review holds.** A `review` snapshot, kept like every other kind:
+- `Prompt` (`weekly-site-review`, `opportunity-review` or `other`) and `Answer` (the review as written, markdown)
+- `Proposals`: each with an `Id` the tool assigns (`<review time>-<n>`, so the AI can't invent one), a `Kind`
+  (`write`, `fix`, `watchlist`, `content-queue`), the `Proposal`, its `Source` (the figure, the call and the
+  date range it came from) and its search `Intent` (D-6.8)
+- `FollowUps`: for proposals from earlier reviews, `{Of, State, Evidence}`, with `State` one of `happened`,
+  `not-yet`, `cant-tell`, `dropped`
+
+**How the next review reads it.** `report-current` gains `review.OpenProposals`: every proposal from the kept
+reviews whose latest follow-up is not `happened` or `dropped`, oldest first, with its last state. Both prompts
+start with "Last time", taking each in turn, and end by calling `review-keep`. A follow-up must name an open
+proposal; an unknown `Of` is refused.
+
+**What counts as evidence.** Something the person can check:
+- a page now in the sitemap
+- an issue gone from the site check
+- a watch-list change
+- an issue, comment or commit
+- the person saying so
+
+`happened` and `dropped` are refused without `Evidence`. With nothing to show, the state is `cant-tell`, never
+`happened`. `dropped` is the person's call, not the AI's.
+
+**Exported.** `report-export` writes the latest review beside the data: `site-health/<date>/review.md` and
+`raw/review.json`. The folder's date is the newest thing in it, so a review lands with the pulls it read. The
+keyword part of the review sits there too; `demand/` stays the keyword data.
+
+**Not this.** No scheduler (D-6.6), and the tool writes nothing outside the vault: proposals for #432 or the
+watch list are drafted for a person, never applied by a tool.
+
 ## Alternatives considered and dropped
 
 | Alternative | Why dropped | Log |
