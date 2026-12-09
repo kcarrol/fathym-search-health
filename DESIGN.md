@@ -85,18 +85,10 @@ The vault stays the workbench's own memory; the export is the copy people read a
 like any other dev-space change, by a person. A hosted workbench cannot write to dev-space, so exports are
 local runs.
 
-**Hosted (6.3): a seam, decided by what the workspace has.** A hosted workbench's vault "doesn't survive a
-redeploy yet" (#7), so hosted snapshots need somewhere durable:
-
-1. **If the workspace has a connected cloud and a private landing zone:** a Cosmos container in the
-   workspace (#17), written through its table endpoints with a key held as an Environment value (#10, #19).
-   A warm query over it (#16) then gives `call_api` the same answer (#34). History then lives in the
-   platform's own durable store.
-2. **If it does not:** snapshots are committed to a `snapshots` branch of this repo. That works anywhere,
-   and git keeps the history.
-
-6.3 starts with `get_workspace` (`Capabilities.InactiveKinds`, #33) and picks option 1 or 2 from the
-answer. The tools write through one small storage interface, so the choice touches one file.
+**Hosted (6.6): the vault as the platform gives it, no workaround** (Kilian, 2026-12-09, D-6.17). Hosting is a
+test that it runs on Fathym; the workbench is mainly used locally. A hosted workbench's vault "doesn't survive a
+redeploy yet" (#7), so hosted, history may start from nothing each deploy. Whether that changes with the hosting
+rework is asked on dev-space#392. ~~A Cosmos container or a `snapshots` branch~~ (the 6.3 plan) is not built.
 
 ## What runs on its own, and how often
 
