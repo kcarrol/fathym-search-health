@@ -45,10 +45,10 @@ type Ctx = { Vaults: { Snapshots: (input: { Path: string }) => Promise<VaultLike
  * pending to kept (which writes the snapshot file) happens on its own only in the vault's timed auto-seal.
  * So the capture is proposed and accepted here, and Close() waits for the file to be written.
  */
-async function keep(ctx: unknown, path: string, kind: Kind, results: unknown): Promise<void> {
+async function keep(ctx: unknown, path: string, kind: Kind, results: unknown, at = Date.now()): Promise<void> {
   const vault = await (ctx as Ctx).Vaults.Snapshots({ Path: path });
   const journal = await vault.Journal(kind);
-  await journal.Capture({ Timestamp: Date.now(), Kind: kind, Results: results as Record<string, unknown> });
+  await journal.Capture({ Timestamp: at, Kind: kind, Results: results as Record<string, unknown> });
   await journal.Seal();
   const curator = await vault.Curate();
   const name = `${kind}-${Date.now()}`;
@@ -188,7 +188,7 @@ export function tools(d: Deps = {}) {
         if (unknown.length) throw new Error(`No open proposal with Id ${unknown.join(", ")}; follow up only Ids from report-current's review.OpenProposals. Nothing was kept.`);
         const at = Date.now();
         const review = withIds(input, at);
-        await keep(ctx, data(), "review", review);
+        await keep(ctx, data(), "review", review, at); // one time for the file and the Ids
         return { Kept: review.At, Ids: review.Proposals.map((p) => p.Id), OpenProposals: openProposals((await readHistory(data(), "review", 50)).map((s) => s.Results as unknown as KeptReview)).length };
       },
     }));

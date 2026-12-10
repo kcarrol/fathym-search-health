@@ -73,6 +73,8 @@ Deno.test("tools: a kept review's open proposals carry to the next; a follow-up 
     assertStringIncludes(refused, "nope-1");
     const files = [...Deno.readDirSync(join(data, "snapshots"))].map((e) => e.name);
     assertEquals(files.filter((f) => f.endsWith("-review.json")).length, 2);
+    // 6.5.6: the file and the Ids share one time, so the Id can be read off the file name.
+    assert(files.includes(`${a.Ids[0].replace(/-1$/, "")}-review.json`), files.join(", "));
   } finally {
     await bench.Close();
   }
