@@ -342,6 +342,15 @@ proposal; an unknown `Of` is refused.
 proposal goes where the work is queued (#432 for content, a page or batch issue for the site), and is done in
 the repo it belongs to, under that repo's rules. A commit, PR or comment there names the proposal's Id
 (`search-health <Id>`), so the next review finds exact evidence. The workbench never marks its own work done.
+When the work ships, the queue is marked too (the pillar or seed file says done, with the commit), so the
+plan doesn't still read "to do" (the 11-06 tokens and Antigravity fixes were live a month while the pillar
+files still listed them).
+
+**What exists is read first (6.5.6, 2026-12-10).** Before proposing a change to something that exists, the
+review reads it as it is now: a page fetched live (title, description, headings), the content plan from its
+pillar and seed files. It proposes only what is missing, as "update X from A to B", and counts from the
+actual list. (The 12-10 review proposed a tokens-post update live since 11-12, and called four seed
+variants new that the seed already had.)
 
 **A fix is checked live first (6.5.6, Matt's note on #143 comment 7569654940).** Search Console and Bing are
 dated crawl records. Before proposing a `fix`, the review fetches the URL now and puts its status, redirect
