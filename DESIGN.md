@@ -335,14 +335,26 @@ proposal; an unknown `Of` is refused.
 - a page now in the sitemap
 - an issue gone from the site check
 - a watch-list change
-- an issue, comment or commit
+- an issue, comment or commit; one that names the proposal's Id is exact evidence
 - the person saying so
+
+**Where the work is done (2026-12-10).** The workbench analyses and proposes; it doesn't do the work. A
+proposal goes where the work is queued (#432 for content, a page or batch issue for the site), and is done in
+the repo it belongs to, under that repo's rules. A commit, PR or comment there names the proposal's Id
+(`search-health <Id>`), so the next review finds exact evidence. The workbench never marks its own work done.
+
+**A fix is checked live first (6.5.6, Matt's note on #143 comment 7569654940).** Search Console and Bing are
+dated crawl records. Before proposing a `fix`, the review fetches the URL now and puts its status, redirect
+target and the time in the proposal's `Source`.
 
 `happened` and `dropped` are refused without `Evidence`. With nothing to show, the state is `cant-tell`, never
 `happened`. `dropped` is the person's call, not the AI's.
 
-**Exported.** `report-export` writes the latest review beside the data: `site-health/<date>/review.md` and
-`raw/review.json`. The folder's date is the newest thing in it, so a review lands with the pulls it read. The
+**Exported.** `report-export` writes the reviews beside the data: `site-health/<date>/review.md` and
+`raw/review.json`. The folder's date is the newest thing in it, so a review lands with the pulls it read.
+Every review kept on that date goes in, oldest first (6.5.6, 2026-12-10: a second review the same day had
+replaced the first); `raw/review.json` is a list. A review kept on a day with no export of its own stays in
+the vault only. The
 keyword part of the review sits there too; `demand/` stays the keyword data.
 
 **Not this.** No scheduler (D-6.6), and the tool writes nothing outside the vault: proposals for #432 or the
