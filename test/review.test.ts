@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "@std/assert";
 import { type KeptReview, openProposals, ReviewInput, reviewMarkdown, withIds } from "../src/review.ts";
+import { prompts } from "../src/prompts.ts";
 
 const p = (Proposal: string) => ({ Kind: "write" as const, Proposal, Source: "searchconsole, 2026-11-08..2026-12-05: 340 impressions at 9.2" });
 
@@ -40,4 +41,16 @@ Deno.test("reviewMarkdown: the answer, then the proposals and follow-ups as tabl
   assertStringIncludes(md, "All clean.");
   assertStringIncludes(md, "| 20261209T000000000-1 | write | write about x |");
   assertStringIncludes(md, "| y-1 | happened | commit abc |");
+});
+
+// The prompts' Get returns their text; the typed signature is the platform's wider one.
+const promptText = (name: string) => (prompts[name].Get as unknown as () => string)();
+
+Deno.test("prompts: a fix is checked live before it is proposed, and a proposal's Id is exact evidence (6.5.6)", () => {
+  for (const name of ["weekly-site-review", "opportunity-review"]) {
+    const text = promptText(name);
+    assertStringIncludes(text, "names the proposal's Id", name);
+  }
+  const weekly = promptText("weekly-site-review");
+  assertStringIncludes(weekly, "Before proposing a fix, fetch the URL now");
 });

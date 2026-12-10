@@ -80,3 +80,24 @@ Deno.test("export: a kept review goes beside the data as review.md and raw/revie
   assert((await Deno.readTextFile(join(dev, dir, "review.md"))).includes("| r-1 | write | write about x |"));
   assert((await Deno.readTextFile(join(dev, dir, "README.md"))).includes("[review.md](review.md)"));
 });
+
+Deno.test("export: every review kept on the folder's date goes in, oldest first; an earlier day's does not (6.5.6)", async () => {
+  const data = await Deno.makeTempDir();
+  const dev = await Deno.makeTempDir();
+  await Deno.mkdir(join(data, "snapshots"));
+  const put = (ms: number, Kind: string, Results: unknown) => Deno.writeTextFile(join(data, "snapshots", `${stamp(ms)}-${Kind}.json`), JSON.stringify({ Timestamp: ms, Kind, Results }));
+  const rev = (ms: number, Prompt: string, Answer: string, Id: string) => put(ms, "review", { Prompt, Answer, At: new Date(ms).toISOString(), Proposals: [{ Id, Kind: "write", Proposal: Answer, Source: "s" }], FollowUps: [] });
+  const day = Date.UTC(2026, 11, 10);
+  await rev(day - 86_400_000, "weekly-site-review", "yesterday's review", "y-1");
+  await put(day, "site", site([], ["/1"]));
+  await rev(day + 60_000, "weekly-site-review", "the weekly review", "w-1");
+  await rev(day + 120_000, "other", "the #432 changes", "q-1");
+  await exportToDevSpace(data, dev);
+  const dir = join(dev, "research/fathym-marketing/site-health/2026-12-10");
+  const md = await Deno.readTextFile(join(dir, "review.md"));
+  assert(md.indexOf("the weekly review") >= 0 && md.indexOf("the weekly review") < md.indexOf("the #432 changes"), md);
+  assert(!md.includes("yesterday's review"));
+  const raw = JSON.parse(await Deno.readTextFile(join(dir, "raw/review.json"))) as { Answer: string }[];
+  assertEquals(raw.map((r) => r.Answer), ["the weekly review", "the #432 changes"]);
+  assert((await Deno.readTextFile(join(dir, "README.md"))).includes("2 reviews kept on 2026-12-10"));
+});

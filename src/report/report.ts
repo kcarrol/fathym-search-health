@@ -139,7 +139,7 @@ export async function history(dataDir: string, kind: Kind, limit = 10) {
 
 /**
  * Writes the latest results into dev-space; a person reviews and commits them. Each folder is dated by the pull
- * it holds, not by today.
+ * it holds, not by today, and carries every review kept on that date.
  *
  * @returns the paths written, relative to `devSpace`
  */
@@ -166,16 +166,19 @@ export async function exportToDevSpace(dataDir: string, devSpace: string) {
   const [bing] = await readHistory(dataDir, "bing", 1);
   const [rev] = await readHistory(dataDir, "review", 1);
   if (site || opp || gsc || bing || rev) {
-    const dir = `research/fathym-marketing/site-health/${dated([site, gsc, bing, opp, rev].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!)}`;
+    const date = dated([site, gsc, bing, opp, rev].filter(Boolean).sort((a, b) => b!.Timestamp - a!.Timestamp)[0]!);
+    const dir = `research/fathym-marketing/site-health/${date}`;
+    // Every review kept on the folder's date, oldest first, so a second review that day doesn't replace the first.
+    const reviews = (await readHistory(dataDir, "review", 50)).filter((r) => dated(r) === date).reverse().map((r) => results<KeptReview>(r)!);
     if (site) await write(`${dir}/raw/site-check.json`, JSON.stringify(site.Results, null, 2));
     if (opp) await write(`${dir}/raw/opportunities.json`, JSON.stringify(opp.Results, null, 2));
     if (gsc) await write(`${dir}/raw/search-console.json`, JSON.stringify(gsc.Results, null, 2));
     if (bing) await write(`${dir}/raw/bing.json`, JSON.stringify(bing.Results, null, 2));
-    if (rev) {
-      await write(`${dir}/raw/review.json`, JSON.stringify(rev.Results, null, 2));
-      await write(`${dir}/review.md`, reviewMarkdown(results<KeptReview>(rev)!));
+    if (reviews.length) {
+      await write(`${dir}/raw/review.json`, JSON.stringify(reviews, null, 2));
+      await write(`${dir}/review.md`, reviews.map(reviewMarkdown).join("\n---\n\n"));
     }
-    await write(`${dir}/README.md`, siteMarkdown(report));
+    await write(`${dir}/README.md`, siteMarkdown(report, reviews.length ? `${reviews.length === 1 ? "The review" : `${reviews.length} reviews`} kept on ${date} (${reviews.map((r) => `${r.Prompt}, ${r.At}`).join("; ")}): [review.md](review.md).` : ""));
   }
   return { Written: written, Note: "Written, not committed. Review and commit to dev-space integration." };
 }
@@ -192,12 +195,11 @@ function keywordsMarkdown(k: Record<string, unknown>): string {
     `\n\nSources: ${JSON.stringify(k.Sources)}\n`;
 }
 
-function siteMarkdown(r: Record<string, unknown>): string {
+function siteMarkdown(r: Record<string, unknown>, reviewLine: string): string {
   const s = r.site as { LastRun: string; PagesFetched: number; IssueCounts: Record<string, number>; Issues: Issue[] } | undefined;
   const o = r.opportunities as { LastRun: string; Since: string; Mentioning: { Repo: string; Number: number; Title: string; Mentions: string[] }[] } | undefined;
   let md = "# Search health: site check\n\n";
-  const rv = r.review as { LastRun: string | null; Prompt?: string } | undefined;
-  if (rv?.LastRun) md += `The review kept with this export (${rv.Prompt}, ${rv.LastRun}): [review.md](review.md).\n\n`;
+  if (reviewLine) md += `${reviewLine}\n\n`;
   if (s?.LastRun) {
     md += `Checked ${s.LastRun}: ${s.PagesFetched} sitemap pages fetched. Raw result in \`raw/site-check.json\`.\n\n`;
     md += `| Issue | Count |\n| --- | --- |\n${Object.entries(s.IssueCounts).map(([k, v]) => `| ${k} | ${v} |`).join("\n") || "| none | 0 |"}\n\n`;

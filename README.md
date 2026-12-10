@@ -27,11 +27,11 @@ banner.
 | `review-keep` | `POST /review/keep` | keeps a review at its end: the answer, each proposal (kind, what, the figure and range behind it, intent) and follow-ups on earlier proposals (happened / not-yet / cant-tell / dropped; happened and dropped need evidence). Ids are assigned here. Both prompts call it | free |
 | `report-current` | `POST /report/current` | the latest answer of each kind, and what changed since the run before; `review.OpenProposals` lists every earlier proposal not yet happened or dropped, which each review starts from | free |
 | `report-history` | `POST /report/history` | past runs of one kind | free |
-| `report-export` | `POST /report/export` | writes the latest results into dev-space (`research/fathym-marketing/demand/` and `site-health/`, with the latest review as `site-health/<date>/review.md`) for a person to commit | free |
+| `report-export` | `POST /report/export` | writes the latest results into dev-space (`research/fathym-marketing/demand/` and `site-health/`, with every review kept on that folder's date in `site-health/<date>/review.md`) for a person to commit | free |
 
 API bodies are the method's fields directly, e.g. `{"DryRun": true}`, not wrapped.
 
-Prompts: `weekly-site-review`, `opportunity-review`. Both start with "last time" (the open proposals from earlier reviews, with evidence) and end by keeping the review.
+Prompts: `weekly-site-review`, `opportunity-review`. Both start with "last time" (the open proposals from earlier reviews, with evidence) and end by keeping the review. A fix is checked against the live URL before it is proposed. The work itself is done in the repo it belongs to; a commit or PR there that names the proposal's Id (`search-health <Id>`) is what the next review finds as evidence.
 
 ## What it reads and where it keeps things
 
