@@ -54,3 +54,10 @@ Deno.test("prompts: a fix is checked live before it is proposed, and a proposal'
   const weekly = promptText("weekly-site-review");
   assertStringIncludes(weekly, "Before proposing a fix, fetch the URL now");
 });
+
+Deno.test("prompts: what exists is read before a change to it is proposed (6.5.6)", () => {
+  const weekly = promptText("weekly-site-review");
+  assertStringIncludes(weekly, "Before proposing a change to an existing page, fetch it now");
+  assertStringIncludes(weekly, "pillar README and seed files");
+  assertStringIncludes(weekly, "update X from A to B");
+});

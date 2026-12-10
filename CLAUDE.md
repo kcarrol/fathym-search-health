@@ -3,6 +3,13 @@
 This folder is the `search-health` workbench (see `README.md`). Its tools load from `.mcp.json`. Answers come
 from the tools; never state a figure without the call (or file) and the dates it came from.
 
+## Before proposing a change
+
+Read what exists first, whether in a review or a free question: fetch a page live (status, title, description,
+headings) and read the content plan's pillar and seed files (`research/fathym-marketing/pillars/` in dev-space).
+Propose only what is missing; for what is there, say "update X from A to B". Count from the actual list. This
+workbench proposes; the work is done in its own repo, and that commit names the proposal Id (`DESIGN.md`).
+
 ## When you touch dev-space or GitHub
 
 The results usually end up in the fathym-dev-space checkout (`FATHYM_DEV_SPACE`, default `~/fathym-dev-space`)
